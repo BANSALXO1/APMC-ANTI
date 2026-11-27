@@ -1,0 +1,19 @@
+# Compiled class files
+out/
+*.class
+
+# Agent definitions (not part of graded submission)
+.agents/
+
+# Environment & IDE
+.env
+.idea/
+*.iml
+.vscode/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Temp data files
+data/*.tmp
