@@ -1,6 +1,7 @@
 package utils;
 
 import exceptions.ValidationException;
+import java.math.BigDecimal;
 
 /**
  * Centralized input validation for the APMC mandi system.
@@ -50,13 +51,14 @@ public class InputValidator {
      * @throws ValidationException if quantity is zero or negative
      */
     public static void validatePositiveQuantity(double quantity) throws ValidationException {
-        if (quantity <= 0) {
-            throw new ValidationException("Quantity must be positive. Got: " + quantity);
+        if (Double.isNaN(quantity) || Double.isInfinite(quantity) || quantity <= 0) {
+            throw new ValidationException("Quantity must be a finite positive number. Got: " + quantity);
         }
     }
 
     /**
      * Validates that a price/amount string represents a positive number.
+     * Uses BigDecimal for exact decimal validation.
      *
      * @param priceStr  the price string to validate
      * @param fieldName the name of the field
@@ -65,8 +67,8 @@ public class InputValidator {
     public static void validatePositivePrice(String priceStr, String fieldName) throws ValidationException {
         validateNotBlank(priceStr, fieldName);
         try {
-            double val = Double.parseDouble(priceStr.trim());
-            if (val <= 0) {
+            BigDecimal val = new BigDecimal(priceStr.trim());
+            if (val.compareTo(BigDecimal.ZERO) <= 0) {
                 throw new ValidationException(fieldName + " must be positive. Got: " + priceStr);
             }
         } catch (NumberFormatException e) {
@@ -102,8 +104,8 @@ public class InputValidator {
         }
         try {
             double val = Double.parseDouble(input.trim());
-            if (val <= 0) {
-                throw new ValidationException(fieldName + " must be positive. Got: " + input);
+            if (Double.isNaN(val) || Double.isInfinite(val) || val <= 0) {
+                throw new ValidationException(fieldName + " must be a finite positive number. Got: " + input);
             }
             return val;
         } catch (NumberFormatException e) {

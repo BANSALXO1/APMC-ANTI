@@ -60,7 +60,7 @@ APMC-ANTI/
 │       ├── InputValidator.java # Input validation & pipe injection guard
 │       └── FileHandler.java   # Atomic file I/O with Windows fallback
 ├── tests/
-│   └── SystemTest.java        # 85 automated tests, zero dependencies
+│   └── SystemTest.java        # 97 automated tests, zero dependencies
 ├── data/                      # Pipe-delimited UTF-8 persistence files
 ├── docs/                      # Project documentation
 └── out/                       # Compiled .class files (git-ignored)
@@ -114,4 +114,4 @@ APMC-ANTI/
 - [Progress Log](docs/PROGRESS.md)
 
 ## License
-Academic project — VIT Chennai, 25CSE0202 Programming in Java
+Academic project — Chitkara University, 25CSE0202 Programming in Java

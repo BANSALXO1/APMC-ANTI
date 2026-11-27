@@ -3,7 +3,7 @@
 ## Test Suite: `tests/SystemTest.java`
 - **Framework:** Zero-dependency (no JUnit/TestNG)
 - **Isolation:** Uses temporary data directory per run
-- **Total Tests:** 85
+- **Total Tests:** 97
 - **Exit Code:** 0 on all pass, 1 on any failure
 
 ## Test Groups
@@ -148,3 +148,19 @@
 | 1 | Highest wins | 6000 > 5000 | BID_T3 |
 | 2 | Tie → earliest | Same amount, seq 1 vs 2 | BID_T1 |
 | 3 | Tie-breaker confirmed | No exception | Pass |
+
+### 16. Audit & Final Review Regression Tests (12 tests)
+| # | Test Name | Description | Expected |
+|---|-----------|-------------|----------|
+| 1 | Farmer keep own phone | Update farmer keeping own phone | Succeeds |
+| 2 | Farmer duplicate phone | Update farmer to another's phone | ValidationException |
+| 3 | Merchant keep own phone | Update merchant keeping own phone | Succeeds |
+| 4 | Merchant duplicate phone | Update merchant to another's phone | ValidationException |
+| 5 | loadAll() idempotent bidHistory | Repeated loadAll() | size = 1 |
+| 6 | loadAll() idempotent bidQueue | Repeated loadAll() | size = 1 |
+| 7 | Reloaded CropLot scale | minimumBid BigDecimal scale | 2 |
+| 8 | Reloaded Bid scale | amount BigDecimal scale | 2 |
+| 9 | Reject NaN quantity | Double.NaN | ValidationException |
+| 10 | Reject Infinity quantity | Double.POSITIVE_INFINITY | ValidationException |
+| 11 | Valid BigDecimal price | "2500.75" | Pass |
+| 12 | Negative BigDecimal price | "-100.50" | ValidationException |

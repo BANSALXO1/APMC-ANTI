@@ -14,8 +14,8 @@ classDiagram
         +getPhone() String
         +setName(String)
         +setPhone(String)
-        +getRole() String*
-        +getSummary() String*
+        +getRole()* String
+        +getSummary()* String
         +toString() String
     }
 
@@ -27,7 +27,7 @@ classDiagram
         +getRole() String
         +getSummary() String
         +toFileString() String
-        +fromFileString(String) Farmer$
+        +fromFileString(String)$ Farmer
     }
 
     class Merchant {
@@ -38,7 +38,7 @@ classDiagram
         +getRole() String
         +getSummary() String
         +toFileString() String
-        +fromFileString(String) Merchant$
+        +fromFileString(String)$ Merchant
     }
 
     class CropLot {
@@ -52,7 +52,7 @@ classDiagram
         +getLotId() String
         +setStatus(CropLotStatus)
         +toFileString() String
-        +fromFileString(String) CropLot$
+        +fromFileString(String)$ CropLot
     }
 
     class Bid {
@@ -63,7 +63,7 @@ classDiagram
         -int sequenceNumber
         +getters()
         +toFileString() String
-        +fromFileString(String) Bid$
+        +fromFileString(String)$ Bid
     }
 
     class Auction {
@@ -77,13 +77,13 @@ classDiagram
         -List~Bid~ bidHistory
         -PriorityQueue~Bid~ bidQueue
         -int nextSequence
-        +BID_COMPARATOR Comparator~Bid~$
+        +Comparator~Bid~ BID_COMPARATOR
         +addBid(Bid)
         +addBidFromFile(Bid)
         +peekHighestBid() Bid
         +getBidCount() int
         +toFileString() String
-        +fromFileString(String) Auction$
+        +fromFileString(String)$ Auction
     }
 
     class CropLotStatus {

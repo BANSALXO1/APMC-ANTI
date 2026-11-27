@@ -672,8 +672,7 @@ public class SystemTest {
 
             // Should load valid lines and skip bad ones without crashing
             int farmerCount = store.getAllFarmers().size();
-            assertTrue("Malformed file: loaded some valid farmers (expected 2-3, got " + farmerCount + ")",
-                    farmerCount >= 2);
+            assertEqual("Malformed file: loaded only 2 valid farmers", 2, farmerCount);
             assertEqual("Malformed file: merchants empty", 0, store.getAllMerchants().size());
             pass("Malformed file resilience — no crash on bad data");
 
@@ -812,6 +811,32 @@ public class SystemTest {
             assertEqual("Reloaded Bid amount scale is 2", 2, reloadedAuc.peekHighestBid().getAmount().scale());
         } catch (Exception e) {
             fail("Audit reload/scale regression", e.getMessage());
+        }
+
+        // 3. NaN / Infinity quantity & BigDecimal price validation
+        try {
+            InputValidator.validatePositiveQuantity(Double.NaN);
+            fail("Reject NaN quantity", "No exception thrown");
+        } catch (ValidationException e) {
+            pass("Reject NaN quantity");
+        }
+        try {
+            InputValidator.validatePositiveQuantity(Double.POSITIVE_INFINITY);
+            fail("Reject Infinity quantity", "No exception thrown");
+        } catch (ValidationException e) {
+            pass("Reject Infinity quantity");
+        }
+        try {
+            InputValidator.validatePositivePrice("2500.75", "Price");
+            pass("Accept valid BigDecimal price");
+        } catch (ValidationException e) {
+            fail("Accept valid BigDecimal price", e.getMessage());
+        }
+        try {
+            InputValidator.validatePositivePrice("-100.50", "Price");
+            fail("Reject negative BigDecimal price", "No exception thrown");
+        } catch (ValidationException e) {
+            pass("Reject negative BigDecimal price");
         }
     }
 }

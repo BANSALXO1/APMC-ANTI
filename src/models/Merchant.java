@@ -64,6 +64,13 @@ public class Merchant extends Person {
         if (line == null || line.isBlank()) return null;
         String[] parts = line.split("\\|", -1);
         if (parts.length != 4) return null;
-        return new Merchant(parts[0].trim(), parts[1].trim(), parts[2].trim(), parts[3].trim());
+        String id = parts[0].trim();
+        String name = parts[1].trim();
+        String phone = parts[2].trim();
+        String business = parts[3].trim();
+        if (id.isEmpty() || name.isEmpty() || !phone.matches("\\d{10}") || business.isEmpty()) {
+            return null;
+        }
+        return new Merchant(id, name, phone, business);
     }
 }

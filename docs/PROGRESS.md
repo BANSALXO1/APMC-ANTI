@@ -12,6 +12,8 @@
 | M5 | FileHandler, DataStore save/load, IdGenerator resync | ✅ Done | `feat(M5): add FileHandler with atomic writes, DataStore save/load with IdGenerator resync` |
 | M6 | Main.java console UI | ✅ Done | `feat(M6): add crash-proof console UI with 7-option main menu and submenus` |
 | M7 | Tests, Seed Data, Documentation | ✅ Done | `feat(M7): add SystemTest (85 pass), seed data, and full documentation` |
+| Audit | Cross-model audit & regression fixes | ✅ Done | `fix(audit): cross-model review fixes` |
+| Final | Final review polish & docs sync | ✅ Done | `fix(final): fix README institution, submenu EOF loop, validation, ASCII UI, and docs sync` |
 
 ## Agents & Models Used
 
@@ -25,13 +27,14 @@
 | M5 | Lead Orchestrator | Claude Opus 4.6 (Thinking) | FileHandler, DataStore persistence |
 | M6 | Lead Orchestrator | Claude Opus 4.6 (Thinking) | Main.java console UI |
 | M7 | Lead Orchestrator | Claude Opus 4.6 (Thinking) | SystemTest, seed data, documentation |
+| Audit & Final | Code Reviewer | Gemini 4 Hydrogen (Medium) | Cross-model audit, ASCII UI, EOF/validation fixes, regression tests |
 
 ## Test Results
 
 ```
-══════════════════════════════════════════
-  TOTAL: 85 | PASSED: 85 | FAILED: 0
-══════════════════════════════════════════
+==========================================
+  TOTAL: 97 | PASSED: 97 | FAILED: 0
+==========================================
   RESULT: ALL TESTS PASSED!
 ```
 
@@ -47,7 +50,7 @@
 - `src/utils/IdGenerator.java`, `InputValidator.java`, `FileHandler.java`
 
 ### Tests (1 file)
-- `tests/SystemTest.java` — 85 tests, zero dependencies
+- `tests/SystemTest.java` — 97 tests, zero dependencies
 
 ### Data (5 files)
 - `data/farmers.txt` — 4 demo farmers
@@ -62,5 +65,5 @@
 - `docs/CLASS_DIAGRAM.md` — Mermaid class diagrams
 - `docs/FLOW_DIAGRAM.md` — Mermaid flow diagrams
 - `docs/JAVA_CONCEPTS.md` — Concept-to-code mapping
-- `docs/TEST_CASES.md` — All 85 test cases documented
+- `docs/TEST_CASES.md` — All 97 test cases documented
 - `docs/PROGRESS.md` — This file

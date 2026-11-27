@@ -5,7 +5,6 @@ import enums.CropLotStatus;
 import exceptions.EntityNotFoundException;
 import exceptions.InvalidAuctionStateException;
 import exceptions.InvalidBidException;
-import exceptions.ValidationException;
 import models.Auction;
 import models.Bid;
 import models.CropLot;
@@ -128,9 +127,6 @@ public class AuctionService {
 
         // Get the crop lot for minimum bid check
         CropLot lot = dataStore.getAllCropLots().get(auction.getLotId());
-        if (lot == null) {
-            throw new EntityNotFoundException("Crop lot not found with ID: " + auction.getLotId());
-        }
         if (lot == null) {
             throw new EntityNotFoundException("Crop lot not found with ID: " + auction.getLotId());
         }

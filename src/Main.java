@@ -12,12 +12,14 @@ import java.util.Scanner;
 
 /**
  * APMC Mandi Crop Auction & Farmer Trading Management System
- * Phase 1 — Console UI Controller
+ * Phase 1 - Console UI Controller
  *
  * This is a thin controller: all business logic lives in the service layer.
  * Safe scanner parsing ensures the application never crashes on invalid input.
  */
 public class Main {
+    private static final int EOF_CHOICE = Integer.MIN_VALUE;
+
     private static DataStore dataStore;
     private static FarmerService farmerService;
     private static MerchantService merchantService;
@@ -55,7 +57,7 @@ public class Main {
                 case 4 -> auctionMenu();
                 case 5 -> viewAuctionResults();
                 case 6 -> viewMandiSummary();
-                case 7 -> {
+                case 7, EOF_CHOICE -> {
                     dataStore.saveAll();
                     System.out.println("\n  Data saved successfully. Goodbye!");
                     running = false;
@@ -66,51 +68,51 @@ public class Main {
         scanner.close();
     }
 
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
     //  BANNER & MENUS
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
 
     private static void printBanner() {
         System.out.println();
-        System.out.println("╔══════════════════════════════════════════════════════════════╗");
-        System.out.println("║      APMC MANDI - Crop Auction & Trading System (v1.0)      ║");
-        System.out.println("║      Agricultural Produce Market Committee                   ║");
-        System.out.println("╚══════════════════════════════════════════════════════════════╝");
+        System.out.println("+==============================================================+");
+        System.out.println("|      APMC MANDI - Crop Auction & Trading System (v1.0)       |");
+        System.out.println("|      Agricultural Produce Market Committee                   |");
+        System.out.println("+==============================================================+");
     }
 
     private static void printMainMenu() {
-        System.out.println("\n┌──────────────── MAIN MENU ────────────────┐");
-        System.out.println("│  1. Farmer Management                     │");
-        System.out.println("│  2. Merchant Management                   │");
-        System.out.println("│  3. Crop Lot Management                   │");
-        System.out.println("│  4. Auction Management                    │");
-        System.out.println("│  5. View Auction Results                  │");
-        System.out.println("│  6. View Mandi Summary                    │");
-        System.out.println("│  7. Save & Exit                           │");
-        System.out.println("└───────────────────────────────────────────┘");
+        System.out.println("\n+---------------- MAIN MENU ----------------+");
+        System.out.println("|  1. Farmer Management                     |");
+        System.out.println("|  2. Merchant Management                   |");
+        System.out.println("|  3. Crop Lot Management                   |");
+        System.out.println("|  4. Auction Management                    |");
+        System.out.println("|  5. View Auction Results                  |");
+        System.out.println("|  6. View Mandi Summary                    |");
+        System.out.println("|  7. Save & Exit                           |");
+        System.out.println("+-------------------------------------------+");
     }
 
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
     //  1. FARMER MANAGEMENT
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
 
     private static void farmerMenu() {
         boolean back = false;
         while (!back) {
-            System.out.println("\n┌────── FARMER MANAGEMENT ──────┐");
-            System.out.println("│  1. Register New Farmer        │");
-            System.out.println("│  2. View All Farmers           │");
-            System.out.println("│  3. Search Farmer by ID        │");
-            System.out.println("│  4. Update Farmer Details      │");
-            System.out.println("│  5. Back to Main Menu          │");
-            System.out.println("└────────────────────────────────┘");
+            System.out.println("\n+------ FARMER MANAGEMENT ------+");
+            System.out.println("|  1. Register New Farmer       |");
+            System.out.println("|  2. View All Farmers          |");
+            System.out.println("|  3. Search Farmer by ID       |");
+            System.out.println("|  4. Update Farmer Details     |");
+            System.out.println("|  5. Back to Main Menu         |");
+            System.out.println("+-------------------------------+");
             int choice = readInt("Enter your choice: ");
             switch (choice) {
                 case 1 -> registerFarmer();
                 case 2 -> viewAllFarmers();
                 case 3 -> searchFarmerById();
                 case 4 -> updateFarmer();
-                case 5 -> back = true;
+                case 5, EOF_CHOICE -> back = true;
                 default -> System.out.println("  [!] Invalid choice. Please enter 1-5.");
             }
         }
@@ -136,14 +138,14 @@ public class Main {
             System.out.println("\n  No farmers registered yet.");
             return;
         }
-        System.out.println("\n  ┌─────────────────────── ALL FARMERS ───────────────────────┐");
-        System.out.printf("  │ %-8s │ %-20s │ %-12s │ %-15s │%n", "ID", "Name", "Phone", "Village");
-        System.out.println("  ├──────────┼──────────────────────┼──────────────┼─────────────────┤");
+        System.out.println("\n  +----------------------- ALL FARMERS -----------------------+");
+        System.out.printf("  | %-8s | %-20s | %-12s | %-15s |%n", "ID", "Name", "Phone", "Village");
+        System.out.println("  +----------+----------------------+--------------+-----------------+");
         for (Farmer f : all) {
-            System.out.printf("  │ %-8s │ %-20s │ %-12s │ %-15s │%n",
+            System.out.printf("  | %-8s | %-20s | %-12s | %-15s |%n",
                     f.getId(), f.getName(), f.getPhone(), f.getVillage());
         }
-        System.out.println("  └──────────┴──────────────────────┴──────────────┴─────────────────┘");
+        System.out.println("  +----------+----------------------+--------------+-----------------+");
         System.out.println("  Total farmers: " + all.size());
     }
 
@@ -172,27 +174,27 @@ public class Main {
         }
     }
 
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
     //  2. MERCHANT MANAGEMENT
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
 
     private static void merchantMenu() {
         boolean back = false;
         while (!back) {
-            System.out.println("\n┌────── MERCHANT MANAGEMENT ─────┐");
-            System.out.println("│  1. Register New Merchant       │");
-            System.out.println("│  2. View All Merchants          │");
-            System.out.println("│  3. Search Merchant by ID       │");
-            System.out.println("│  4. Update Merchant Details     │");
-            System.out.println("│  5. Back to Main Menu           │");
-            System.out.println("└─────────────────────────────────┘");
+            System.out.println("\n+------ MERCHANT MANAGEMENT -----+");
+            System.out.println("|  1. Register New Merchant      |");
+            System.out.println("|  2. View All Merchants         |");
+            System.out.println("|  3. Search Merchant by ID      |");
+            System.out.println("|  4. Update Merchant Details    |");
+            System.out.println("|  5. Back to Main Menu          |");
+            System.out.println("+--------------------------------+");
             int choice = readInt("Enter your choice: ");
             switch (choice) {
                 case 1 -> registerMerchant();
                 case 2 -> viewAllMerchants();
                 case 3 -> searchMerchantById();
                 case 4 -> updateMerchant();
-                case 5 -> back = true;
+                case 5, EOF_CHOICE -> back = true;
                 default -> System.out.println("  [!] Invalid choice. Please enter 1-5.");
             }
         }
@@ -218,14 +220,14 @@ public class Main {
             System.out.println("\n  No merchants registered yet.");
             return;
         }
-        System.out.println("\n  ┌──────────────────────── ALL MERCHANTS ────────────────────────┐");
-        System.out.printf("  │ %-8s │ %-20s │ %-12s │ %-20s │%n", "ID", "Name", "Phone", "Business");
-        System.out.println("  ├──────────┼──────────────────────┼──────────────┼──────────────────────┤");
+        System.out.println("\n  +------------------------ ALL MERCHANTS ------------------------+");
+        System.out.printf("  | %-8s | %-20s | %-12s | %-20s |%n", "ID", "Name", "Phone", "Business");
+        System.out.println("  +----------+----------------------+--------------+----------------------+");
         for (Merchant m : all) {
-            System.out.printf("  │ %-8s │ %-20s │ %-12s │ %-20s │%n",
+            System.out.printf("  | %-8s | %-20s | %-12s | %-20s |%n",
                     m.getId(), m.getName(), m.getPhone(), m.getBusinessName());
         }
-        System.out.println("  └──────────┴──────────────────────┴──────────────┴──────────────────────┘");
+        System.out.println("  +----------+----------------------+--------------+----------------------+");
         System.out.println("  Total merchants: " + all.size());
     }
 
@@ -254,27 +256,27 @@ public class Main {
         }
     }
 
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
     //  3. CROP LOT MANAGEMENT
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
 
     private static void cropLotMenu() {
         boolean back = false;
         while (!back) {
-            System.out.println("\n┌────── CROP LOT MANAGEMENT ─────┐");
-            System.out.println("│  1. Register New Crop Lot       │");
-            System.out.println("│  2. View All Crop Lots          │");
-            System.out.println("│  3. Search Crop Lot by ID       │");
-            System.out.println("│  4. View Lots by Farmer         │");
-            System.out.println("│  5. Back to Main Menu           │");
-            System.out.println("└─────────────────────────────────┘");
+            System.out.println("\n+------ CROP LOT MANAGEMENT -----+");
+            System.out.println("|  1. Register New Crop Lot      |");
+            System.out.println("|  2. View All Crop Lots         |");
+            System.out.println("|  3. Search Crop Lot by ID      |");
+            System.out.println("|  4. View Lots by Farmer        |");
+            System.out.println("|  5. Back to Main Menu          |");
+            System.out.println("+--------------------------------+");
             int choice = readInt("Enter your choice: ");
             switch (choice) {
                 case 1 -> registerCropLot();
                 case 2 -> viewAllCropLots();
                 case 3 -> searchCropLotById();
                 case 4 -> viewLotsByFarmer();
-                case 5 -> back = true;
+                case 5, EOF_CHOICE -> back = true;
                 default -> System.out.println("  [!] Invalid choice. Please enter 1-5.");
             }
         }
@@ -305,17 +307,17 @@ public class Main {
             System.out.println("\n  No crop lots registered yet.");
             return;
         }
-        System.out.println("\n  ┌───────────────────────────────── ALL CROP LOTS ─────────────────────────────────┐");
-        System.out.printf("  │ %-10s │ %-8s │ %-12s │ %-8s │ %-5s │ %-12s │ %-13s │%n",
+        System.out.println("\n  +--------------------------------- ALL CROP LOTS ---------------------------------+");
+        System.out.printf("  | %-10s | %-8s | %-12s | %-8s | %-5s | %-12s | %-13s |%n",
                 "Lot ID", "Farmer", "Crop", "Qty(qtl)", "Grade", "Min Bid(INR)", "Status");
-        System.out.println("  ├────────────┼──────────┼──────────────┼──────────┼───────┼──────────────┼───────────────┤");
+        System.out.println("  +------------+----------+--------------+----------+-------+--------------+---------------+");
         for (CropLot lot : all) {
-            System.out.printf("  │ %-10s │ %-8s │ %-12s │ %8.2f │   %-3s │ %12s │ %-13s │%n",
+            System.out.printf("  | %-10s | %-8s | %-12s | %8.2f | %-5s | %12s | %-13s |%n",
                     lot.getLotId(), lot.getFarmerId(), lot.getCropName(),
                     lot.getQuantity(), lot.getQualityGrade(),
                     lot.getMinimumBid().toPlainString(), lot.getStatus());
         }
-        System.out.println("  └────────────┴──────────┴──────────────┴──────────┴───────┴──────────────┴───────────────┘");
+        System.out.println("  +------------+----------+--------------+----------+-------+--------------+---------------+");
         System.out.println("  Total crop lots: " + all.size());
     }
 
@@ -342,22 +344,22 @@ public class Main {
         }
     }
 
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
     //  4. AUCTION MANAGEMENT
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
 
     private static void auctionMenu() {
         boolean back = false;
         while (!back) {
-            System.out.println("\n┌────── AUCTION MANAGEMENT ──────┐");
-            System.out.println("│  1. Create New Auction          │");
-            System.out.println("│  2. Start Auction               │");
-            System.out.println("│  3. Place Bid                   │");
-            System.out.println("│  4. View Highest Bid            │");
-            System.out.println("│  5. Close Auction               │");
-            System.out.println("│  6. View All Auctions           │");
-            System.out.println("│  7. Back to Main Menu           │");
-            System.out.println("└─────────────────────────────────┘");
+            System.out.println("\n+------ AUCTION MANAGEMENT ------+");
+            System.out.println("|  1. Create New Auction         |");
+            System.out.println("|  2. Start Auction              |");
+            System.out.println("|  3. Place Bid                  |");
+            System.out.println("|  4. View Highest Bid           |");
+            System.out.println("|  5. Close Auction              |");
+            System.out.println("|  6. View All Auctions          |");
+            System.out.println("|  7. Back to Main Menu          |");
+            System.out.println("+--------------------------------+");
             int choice = readInt("Enter your choice: ");
             switch (choice) {
                 case 1 -> createAuction();
@@ -366,7 +368,7 @@ public class Main {
                 case 4 -> viewHighestBid();
                 case 5 -> closeAuction();
                 case 6 -> viewAllAuctions();
-                case 7 -> back = true;
+                case 7, EOF_CHOICE -> back = true;
                 default -> System.out.println("  [!] Invalid choice. Please enter 1-7.");
             }
         }
@@ -441,26 +443,26 @@ public class Main {
         String auctionId = readLine("\n  Enter Auction ID to close: ");
         try {
             Auction auction = auctionService.closeAuction(auctionId.trim());
-            System.out.println("\n  ╔══════════════════ AUCTION RESULT ══════════════════╗");
-            System.out.println("  ║  Auction ID:  " + auction.getAuctionId());
-            System.out.println("  ║  Lot ID:      " + auction.getLotId());
-            System.out.println("  ║  Status:      " + auction.getStatus());
-            System.out.println("  ║  Total Bids:  " + auction.getBidCount());
+            System.out.println("\n  +================== AUCTION RESULT ==================+");
+            System.out.println("  |  Auction ID:  " + auction.getAuctionId());
+            System.out.println("  |  Lot ID:      " + auction.getLotId());
+            System.out.println("  |  Status:      " + auction.getStatus());
+            System.out.println("  |  Total Bids:  " + auction.getBidCount());
             if (auction.getWinningBidAmount() != null) {
                 CropLot lot = dataStore.getAllCropLots().get(auction.getLotId());
-                System.out.println("  ║  ────────────────────────────────────────────────");
-                System.out.println("  ║  WINNER:      Merchant " + auction.getWinningMerchantId());
-                System.out.println("  ║  Winning Bid: INR " + auction.getWinningBidAmount().toPlainString());
-                System.out.println("  ║  Lot Status:  SOLD");
+                System.out.println("  |  ------------------------------------------------");
+                System.out.println("  |  WINNER:      Merchant " + auction.getWinningMerchantId());
+                System.out.println("  |  Winning Bid: INR " + auction.getWinningBidAmount().toPlainString());
+                System.out.println("  |  Lot Status:  SOLD");
                 if (lot != null) {
-                    System.out.println("  ║  Quantity:    " + lot.getQuantity() + " quintals");
+                    System.out.println("  |  Quantity:    " + lot.getQuantity() + " quintals");
                 }
-                System.out.println("  ║  Total Value: INR " + auction.getTotalCropValue().toPlainString());
+                System.out.println("  |  Total Value: INR " + auction.getTotalCropValue().toPlainString());
             } else {
-                System.out.println("  ║  ────────────────────────────────────────────────");
-                System.out.println("  ║  RESULT: No bids received — Lot marked UNSOLD");
+                System.out.println("  |  ------------------------------------------------");
+                System.out.println("  |  RESULT: No bids received - Lot marked UNSOLD");
             }
-            System.out.println("  ╚══════════════════════════════════════════════════╝");
+            System.out.println("  +==================================================+");
             dataStore.saveAll();
         } catch (EntityNotFoundException | InvalidAuctionStateException e) {
             System.out.println("  [ERROR] " + e.getMessage());
@@ -473,16 +475,16 @@ public class Main {
             System.out.println("\n  No auctions yet.");
             return;
         }
-        System.out.println("\n  ┌──────────────────── ALL AUCTIONS ────────────────────┐");
+        System.out.println("\n  +-------------------- ALL AUCTIONS --------------------+");
         for (Auction a : all) {
-            System.out.println("  │ " + a);
+            System.out.println("  | " + a);
         }
-        System.out.println("  └─────────────────────────────────────────────────────┘");
+        System.out.println("  +-----------------------------------------------------+");
     }
 
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
     //  5. VIEW AUCTION RESULTS
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
 
     private static void viewAuctionResults() {
         List<Auction> completed = auctionService.getAuctionsByStatus(AuctionStatus.COMPLETED);
@@ -490,47 +492,47 @@ public class Main {
             System.out.println("\n  No completed auctions yet.");
             return;
         }
-        System.out.println("\n  ╔══════════════════ COMPLETED AUCTION RESULTS ══════════════════╗");
+        System.out.println("\n  +================== COMPLETED AUCTION RESULTS ==================+");
         for (Auction a : completed) {
             CropLot lot = dataStore.getAllCropLots().get(a.getLotId());
-            System.out.println("  ║");
-            System.out.println("  ║  Auction: " + a.getAuctionId() + " | Lot: " + a.getLotId());
+            System.out.println("  |");
+            System.out.println("  |  Auction: " + a.getAuctionId() + " | Lot: " + a.getLotId());
             if (lot != null) {
-                System.out.println("  ║  Crop: " + lot.getCropName() + " | Qty: " + lot.getQuantity()
+                System.out.println("  |  Crop: " + lot.getCropName() + " | Qty: " + lot.getQuantity()
                         + " qtl | Grade: " + lot.getQualityGrade());
             }
-            System.out.println("  ║  Total Bids: " + a.getBidCount());
+            System.out.println("  |  Total Bids: " + a.getBidCount());
             if (a.getWinningBidAmount() != null) {
-                System.out.println("  ║  Winner: Merchant " + a.getWinningMerchantId()
+                System.out.println("  |  Winner: Merchant " + a.getWinningMerchantId()
                         + " | Winning Bid: INR " + a.getWinningBidAmount().toPlainString());
-                System.out.println("  ║  Total Crop Value: INR " + a.getTotalCropValue().toPlainString());
-                System.out.println("  ║  Lot Status: SOLD");
+                System.out.println("  |  Total Crop Value: INR " + a.getTotalCropValue().toPlainString());
+                System.out.println("  |  Lot Status: SOLD");
             } else {
-                System.out.println("  ║  Result: UNSOLD (no bids received)");
+                System.out.println("  |  Result: UNSOLD (no bids received)");
             }
-            System.out.println("  ║  Bid History:");
+            System.out.println("  |  Bid History:");
             for (Bid b : a.getBidHistory()) {
                 Merchant m = dataStore.getAllMerchants().get(b.getMerchantId());
                 String mName = (m != null) ? m.getName() : "Unknown";
-                System.out.printf("  ║    %s | %-15s | INR %s | Seq: %d%n",
+                System.out.printf("  |    %s | %-15s | INR %s | Seq: %d%n",
                         b.getBidId(), mName, b.getAmount().toPlainString(), b.getSequenceNumber());
             }
         }
-        System.out.println("  ║");
-        System.out.println("  ╚══════════════════════════════════════════════════════════════╝");
+        System.out.println("  |");
+        System.out.println("  +==============================================================+");
     }
 
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
     //  6. MANDI SUMMARY
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
 
     private static void viewMandiSummary() {
-        System.out.println("\n  ╔════════════════════ MANDI SUMMARY ════════════════════╗");
-        System.out.println("  ║  Registered Farmers:   " + dataStore.getAllFarmers().size());
-        System.out.println("  ║  Registered Merchants:  " + dataStore.getAllMerchants().size());
-        System.out.println("  ║  Total Crop Lots:       " + dataStore.getAllCropLots().size());
-        System.out.println("  ║  Total Auctions:        " + dataStore.getAllAuctions().size());
-        System.out.println("  ║  Total Bids:            " + dataStore.getAllBids().size());
+        System.out.println("\n  +==================== MANDI SUMMARY ====================+");
+        System.out.println("  |  Registered Farmers:    " + dataStore.getAllFarmers().size());
+        System.out.println("  |  Registered Merchants:  " + dataStore.getAllMerchants().size());
+        System.out.println("  |  Total Crop Lots:       " + dataStore.getAllCropLots().size());
+        System.out.println("  |  Total Auctions:        " + dataStore.getAllAuctions().size());
+        System.out.println("  |  Total Bids:            " + dataStore.getAllBids().size());
 
         // Lot status breakdown
         int available = 0, underAuction = 0, sold = 0, unsold = 0;
@@ -542,12 +544,12 @@ public class Main {
                 case UNSOLD -> unsold++;
             }
         }
-        System.out.println("  ║  ──────────────────────────────────────────────────");
-        System.out.println("  ║  Lot Status Breakdown:");
-        System.out.println("  ║    AVAILABLE:     " + available);
-        System.out.println("  ║    UNDER_AUCTION:  " + underAuction);
-        System.out.println("  ║    SOLD:           " + sold);
-        System.out.println("  ║    UNSOLD:         " + unsold);
+        System.out.println("  |  --------------------------------------------------");
+        System.out.println("  |  Lot Status Breakdown:");
+        System.out.println("  |    AVAILABLE:     " + available);
+        System.out.println("  |    UNDER_AUCTION: " + underAuction);
+        System.out.println("  |    SOLD:          " + sold);
+        System.out.println("  |    UNSOLD:        " + unsold);
 
         // Auction status breakdown
         int notStarted = 0, active = 0, completed = 0, cancelled = 0;
@@ -559,32 +561,32 @@ public class Main {
                 case CANCELLED -> cancelled++;
             }
         }
-        System.out.println("  ║  ──────────────────────────────────────────────────");
-        System.out.println("  ║  Auction Status Breakdown:");
-        System.out.println("  ║    NOT_STARTED:    " + notStarted);
-        System.out.println("  ║    ACTIVE:         " + active);
-        System.out.println("  ║    COMPLETED:      " + completed);
-        System.out.println("  ║    CANCELLED:      " + cancelled);
+        System.out.println("  |  --------------------------------------------------");
+        System.out.println("  |  Auction Status Breakdown:");
+        System.out.println("  |    NOT_STARTED:   " + notStarted);
+        System.out.println("  |    ACTIVE:        " + active);
+        System.out.println("  |    COMPLETED:     " + completed);
+        System.out.println("  |    CANCELLED:     " + cancelled);
 
         // Total traded value
         BigDecimal totalValue = auctionService.getTotalTradedValue();
-        System.out.println("  ║  ──────────────────────────────────────────────────");
-        System.out.println("  ║  Total Traded Value: INR " + totalValue.toPlainString());
-        System.out.println("  ╚══════════════════════════════════════════════════════╝");
+        System.out.println("  |  --------------------------------------------------");
+        System.out.println("  |  Total Traded Value: INR " + totalValue.toPlainString());
+        System.out.println("  +======================================================+");
     }
 
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
     //  SAFE INPUT HELPERS (never crash on bad input)
-    // ══════════════════════════════════════════════════════════════════════
+    // ======================================================================
 
     /**
      * Reads an integer from the console. Returns -1 on non-numeric input,
-     * or 7 (Save & Exit) on EOF so piped/closed input exits cleanly.
+     * or EOF_CHOICE on EOF so main and submenus exit cleanly.
      */
     private static int readInt(String prompt) {
         System.out.print(prompt);
         if (!scanner.hasNextLine()) {
-            return 7;
+            return EOF_CHOICE;
         }
         String line = scanner.nextLine().trim();
         try {
