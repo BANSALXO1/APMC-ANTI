@@ -151,6 +151,7 @@ public class DataStore {
      * Re-links bids to their auctions (both PriorityQueue and bidHistory).
      */
     public void loadAll() {
+        clearAll();
         FileHandler.ensureDirectory(dataDir);
         int maxFarmerId = 0, maxMerchantId = 0, maxLotId = 0, maxAuctionId = 0, maxBidId = 0;
 

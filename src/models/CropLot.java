@@ -2,6 +2,7 @@ package models;
 
 import enums.CropLotStatus;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
  * Represents a crop lot registered by a farmer in the APMC mandi system.
@@ -57,7 +58,7 @@ public class CropLot {
 
     @Override
     public String toString() {
-        return String.format("Lot %s | Crop: %s | Qty: %.2f qtl | Grade: %s | Min Bid: ₹%s | Status: %s | Farmer: %s",
+        return String.format("Lot %s | Crop: %s | Qty: %.2f qtl | Grade: %s | Min Bid: INR %s | Status: %s | Farmer: %s",
                 lotId, cropName, quantity, qualityGrade, minimumBid.toPlainString(), status, farmerId);
     }
 
@@ -83,7 +84,7 @@ public class CropLot {
                     parts[2].trim(),
                     Double.parseDouble(parts[3].trim()),
                     parts[4].trim(),
-                    new BigDecimal(parts[5].trim())
+                    new BigDecimal(parts[5].trim()).setScale(2, RoundingMode.HALF_UP)
             );
             lot.setStatus(CropLotStatus.valueOf(parts[6].trim()));
             return lot;

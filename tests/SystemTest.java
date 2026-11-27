@@ -52,6 +52,7 @@ public class SystemTest {
             testMalformedFileResilience();
             testBigDecimalPrecision();
             testPriorityQueueTieBreaker();
+            testAuditRegressions();
 
             // Print summary
             System.out.println();
@@ -742,5 +743,75 @@ public class SystemTest {
         Bid nextTop = auction.peekHighestBid();
         assertEqual("Tie broken by earliest sequence", "BID_T1", nextTop.getBidId());
         pass("PriorityQueue tie-breaker: earliest bid wins on tie");
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    //  AUDIT REGRESSION TESTS
+    // ══════════════════════════════════════════════════════════════════════
+
+    private static void testAuditRegressions() {
+        System.out.println("--- Audit Regression Tests ---");
+
+        // 1. Updating farmer & merchant while keeping their own existing phone number
+        DataStore store = freshStore();
+        FarmerService fs = new FarmerService(store);
+        MerchantService ms = new MerchantService(store);
+        try {
+            Farmer f1 = fs.registerFarmer("Audit Farmer 1", "9876501001", "V1");
+            Farmer f2 = fs.registerFarmer("Audit Farmer 2", "9876501002", "V2");
+            Farmer updatedF1 = fs.updateFarmer(f1.getId(), "Audit Farmer 1 Edited", "9876501001", "V1B");
+            assertEqual("Farmer update keeping own phone succeeds", "9876501001", updatedF1.getPhone());
+            try {
+                fs.updateFarmer(f1.getId(), "", "9876501002", "");
+                fail("Farmer update to another farmer's phone rejected", "No exception thrown");
+            } catch (ValidationException e) {
+                pass("Farmer update to another farmer's phone rejected");
+            }
+
+            Merchant m1 = ms.registerMerchant("Audit Merchant 1", "9876501011", "B1");
+            Merchant m2 = ms.registerMerchant("Audit Merchant 2", "9876501012", "B2");
+            Merchant updatedM1 = ms.updateMerchant(m1.getId(), "Audit Merchant 1 Edited", "9876501011", "B1B");
+            assertEqual("Merchant update keeping own phone succeeds", "9876501011", updatedM1.getPhone());
+            try {
+                ms.updateMerchant(m1.getId(), "", "9876501012", "");
+                fail("Merchant update to another merchant's phone rejected", "No exception thrown");
+            } catch (ValidationException e) {
+                pass("Merchant update to another merchant's phone rejected");
+            }
+        } catch (Exception e) {
+            fail("Audit phone update regression", e.getMessage());
+        }
+
+        // 2. DataStore.loadAll() idempotency & BigDecimal scale consistency on reload
+        String reloadDir = testDataDir + "/audit_reload";
+        try {
+            DataStore s1 = new DataStore(reloadDir);
+            FarmerService fs1 = new FarmerService(s1);
+            MerchantService ms1 = new MerchantService(s1);
+            CropLotService cls1 = new CropLotService(s1);
+            AuctionService as1 = new AuctionService(s1);
+
+            Farmer f = fs1.registerFarmer("Reload F", "9876501020", "V");
+            Merchant m = ms1.registerMerchant("Reload M", "9876501021", "B");
+            CropLot lot = cls1.registerCropLot(f.getId(), "Wheat", 10.0, "A", "2500");
+            Auction auc = as1.createAuction(lot.getLotId());
+            as1.startAuction(auc.getAuctionId());
+            as1.placeBid(auc.getAuctionId(), m.getId(), new BigDecimal("2600"));
+            s1.saveAll();
+
+            DataStore s2 = new DataStore(reloadDir);
+            s2.loadAll();
+            s2.loadAll(); // second loadAll() must not duplicate bids or entities
+
+            Auction reloadedAuc = s2.getAllAuctions().get(auc.getAuctionId());
+            assertEqual("loadAll() idempotent on bidHistory size", 1, reloadedAuc.getBidHistory().size());
+            assertEqual("loadAll() idempotent on bidQueue size", 1, reloadedAuc.getBidQueue().size());
+
+            CropLot reloadedLot = s2.getAllCropLots().get(lot.getLotId());
+            assertEqual("Reloaded CropLot minimumBid scale is 2", 2, reloadedLot.getMinimumBid().scale());
+            assertEqual("Reloaded Bid amount scale is 2", 2, reloadedAuc.peekHighestBid().getAmount().scale());
+        } catch (Exception e) {
+            fail("Audit reload/scale regression", e.getMessage());
+        }
     }
 }

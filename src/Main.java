@@ -307,7 +307,7 @@ public class Main {
         }
         System.out.println("\n  ┌───────────────────────────────── ALL CROP LOTS ─────────────────────────────────┐");
         System.out.printf("  │ %-10s │ %-8s │ %-12s │ %-8s │ %-5s │ %-12s │ %-13s │%n",
-                "Lot ID", "Farmer", "Crop", "Qty(qtl)", "Grade", "Min Bid(₹)", "Status");
+                "Lot ID", "Farmer", "Crop", "Qty(qtl)", "Grade", "Min Bid(INR)", "Status");
         System.out.println("  ├────────────┼──────────┼──────────────┼──────────┼───────┼──────────────┼───────────────┤");
         for (CropLot lot : all) {
             System.out.printf("  │ %-10s │ %-8s │ %-12s │ %8.2f │   %-3s │ %12s │ %-13s │%n",
@@ -450,12 +450,12 @@ public class Main {
                 CropLot lot = dataStore.getAllCropLots().get(auction.getLotId());
                 System.out.println("  ║  ────────────────────────────────────────────────");
                 System.out.println("  ║  WINNER:      Merchant " + auction.getWinningMerchantId());
-                System.out.println("  ║  Winning Bid: ₹" + auction.getWinningBidAmount().toPlainString());
+                System.out.println("  ║  Winning Bid: INR " + auction.getWinningBidAmount().toPlainString());
                 System.out.println("  ║  Lot Status:  SOLD");
                 if (lot != null) {
                     System.out.println("  ║  Quantity:    " + lot.getQuantity() + " quintals");
                 }
-                System.out.println("  ║  Total Value: ₹" + auction.getTotalCropValue().toPlainString());
+                System.out.println("  ║  Total Value: INR " + auction.getTotalCropValue().toPlainString());
             } else {
                 System.out.println("  ║  ────────────────────────────────────────────────");
                 System.out.println("  ║  RESULT: No bids received — Lot marked UNSOLD");
@@ -502,8 +502,8 @@ public class Main {
             System.out.println("  ║  Total Bids: " + a.getBidCount());
             if (a.getWinningBidAmount() != null) {
                 System.out.println("  ║  Winner: Merchant " + a.getWinningMerchantId()
-                        + " | Winning Bid: ₹" + a.getWinningBidAmount().toPlainString());
-                System.out.println("  ║  Total Crop Value: ₹" + a.getTotalCropValue().toPlainString());
+                        + " | Winning Bid: INR " + a.getWinningBidAmount().toPlainString());
+                System.out.println("  ║  Total Crop Value: INR " + a.getTotalCropValue().toPlainString());
                 System.out.println("  ║  Lot Status: SOLD");
             } else {
                 System.out.println("  ║  Result: UNSOLD (no bids received)");
@@ -512,7 +512,7 @@ public class Main {
             for (Bid b : a.getBidHistory()) {
                 Merchant m = dataStore.getAllMerchants().get(b.getMerchantId());
                 String mName = (m != null) ? m.getName() : "Unknown";
-                System.out.printf("  ║    %s | %-15s | ₹%s | Seq: %d%n",
+                System.out.printf("  ║    %s | %-15s | INR %s | Seq: %d%n",
                         b.getBidId(), mName, b.getAmount().toPlainString(), b.getSequenceNumber());
             }
         }
@@ -569,7 +569,7 @@ public class Main {
         // Total traded value
         BigDecimal totalValue = auctionService.getTotalTradedValue();
         System.out.println("  ║  ──────────────────────────────────────────────────");
-        System.out.println("  ║  Total Traded Value: ₹" + totalValue.toPlainString() + " INR");
+        System.out.println("  ║  Total Traded Value: INR " + totalValue.toPlainString());
         System.out.println("  ╚══════════════════════════════════════════════════════╝");
     }
 
@@ -578,10 +578,14 @@ public class Main {
     // ══════════════════════════════════════════════════════════════════════
 
     /**
-     * Reads an integer from the console. Returns -1 on non-numeric input.
+     * Reads an integer from the console. Returns -1 on non-numeric input,
+     * or 7 (Save & Exit) on EOF so piped/closed input exits cleanly.
      */
     private static int readInt(String prompt) {
         System.out.print(prompt);
+        if (!scanner.hasNextLine()) {
+            return 7;
+        }
         String line = scanner.nextLine().trim();
         try {
             return Integer.parseInt(line);
@@ -591,10 +595,13 @@ public class Main {
     }
 
     /**
-     * Reads a line of text from the console.
+     * Reads a line of text from the console. Returns empty string on EOF.
      */
     private static String readLine(String prompt) {
         System.out.print(prompt);
+        if (!scanner.hasNextLine()) {
+            return "";
+        }
         return scanner.nextLine();
     }
 }

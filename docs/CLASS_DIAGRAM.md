@@ -49,7 +49,8 @@ classDiagram
         -String qualityGrade
         -BigDecimal minimumBid
         -CropLotStatus status
-        +getters/setters()
+        +getLotId() String
+        +setStatus(CropLotStatus)
         +toFileString() String
         +fromFileString(String) CropLot$
     }
@@ -115,7 +116,11 @@ classDiagram
         -LinkedHashMap~String,CropLot~ cropLots
         -LinkedHashMap~String,Auction~ auctions
         -LinkedHashMap~String,Bid~ bids
-        +addFarmer/getMerchant/etc()
+        +addFarmer(Farmer)
+        +addMerchant(Merchant)
+        +addCropLot(CropLot)
+        +addAuction(Auction)
+        +addBid(Bid)
         +saveAll()
         +loadAll()
     }

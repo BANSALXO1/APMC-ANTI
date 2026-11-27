@@ -1,6 +1,7 @@
 package models;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
  * Represents a bid placed by a merchant on an auction in the APMC mandi system.
@@ -41,7 +42,7 @@ public class Bid {
 
     @Override
     public String toString() {
-        return String.format("Bid %s | Auction: %s | Merchant: %s | Amount: ₹%s | Seq: %d",
+        return String.format("Bid %s | Auction: %s | Merchant: %s | Amount: INR %s | Seq: %d",
                 bidId, auctionId, merchantId, amount.toPlainString(), sequenceNumber);
     }
 
@@ -65,7 +66,7 @@ public class Bid {
                     parts[0].trim(),
                     parts[1].trim(),
                     parts[2].trim(),
-                    new BigDecimal(parts[3].trim()),
+                    new BigDecimal(parts[3].trim()).setScale(2, RoundingMode.HALF_UP),
                     Integer.parseInt(parts[4].trim())
             );
         } catch (Exception e) {

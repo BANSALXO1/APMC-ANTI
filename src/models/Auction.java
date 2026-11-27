@@ -2,6 +2,7 @@ package models;
 
 import enums.AuctionStatus;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -115,11 +116,11 @@ public class Auction {
         String result = String.format("Auction %s | Lot: %s | Status: %s | Bids: %d",
                 auctionId, lotId, status, bidHistory.size());
         if (winningBidAmount != null) {
-            result += String.format(" | Winner: %s | Winning Bid: ₹%s",
+            result += String.format(" | Winner: %s | Winning Bid: INR %s",
                     winningMerchantId, winningBidAmount.toPlainString());
         }
         if (totalCropValue != null) {
-            result += String.format(" | Total Value: ₹%s", totalCropValue.toPlainString());
+            result += String.format(" | Total Value: INR %s", totalCropValue.toPlainString());
         }
         return result;
     }
@@ -150,8 +151,12 @@ public class Auction {
             auction.setStatus(AuctionStatus.valueOf(parts[2].trim()));
             if (!parts[3].trim().isEmpty()) auction.setWinningBidId(parts[3].trim());
             if (!parts[4].trim().isEmpty()) auction.setWinningMerchantId(parts[4].trim());
-            if (!parts[5].trim().isEmpty()) auction.setWinningBidAmount(new BigDecimal(parts[5].trim()));
-            if (!parts[6].trim().isEmpty()) auction.setTotalCropValue(new BigDecimal(parts[6].trim()));
+            if (!parts[5].trim().isEmpty()) {
+                auction.setWinningBidAmount(new BigDecimal(parts[5].trim()).setScale(2, RoundingMode.HALF_UP));
+            }
+            if (!parts[6].trim().isEmpty()) {
+                auction.setTotalCropValue(new BigDecimal(parts[6].trim()).setScale(2, RoundingMode.HALF_UP));
+            }
             auction.setNextSequence(Integer.parseInt(parts[7].trim()));
             return auction;
         } catch (Exception e) {
@@ -166,5 +171,8 @@ public class Auction {
     public void addBidFromFile(Bid bid) {
         bidHistory.add(bid);
         bidQueue.add(bid);
+        if (bid.getSequenceNumber() >= nextSequence) {
+            nextSequence = bid.getSequenceNumber() + 1;
+        }
     }
 }

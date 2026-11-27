@@ -128,21 +128,27 @@ public class AuctionService {
 
         // Get the crop lot for minimum bid check
         CropLot lot = dataStore.getAllCropLots().get(auction.getLotId());
+        if (lot == null) {
+            throw new EntityNotFoundException("Crop lot not found with ID: " + auction.getLotId());
+        }
+        if (lot == null) {
+            throw new EntityNotFoundException("Crop lot not found with ID: " + auction.getLotId());
+        }
 
         // Guard 3: Bid must be >= minimumBid
         BigDecimal scaledAmount = amount.setScale(2, RoundingMode.HALF_UP);
         if (scaledAmount.compareTo(lot.getMinimumBid()) < 0) {
             throw new InvalidBidException(
-                    "Bid amount ₹" + scaledAmount.toPlainString()
-                            + " is below the minimum bid of ₹" + lot.getMinimumBid().toPlainString());
+                    "Bid amount INR " + scaledAmount.toPlainString()
+                            + " is below the minimum bid of INR " + lot.getMinimumBid().toPlainString());
         }
 
         // Guard 4: Bid must be > current highest bid
         Bid currentHighest = auction.peekHighestBid();
         if (currentHighest != null && scaledAmount.compareTo(currentHighest.getAmount()) <= 0) {
             throw new InvalidBidException(
-                    "Bid amount ₹" + scaledAmount.toPlainString()
-                            + " must be greater than the current highest bid of ₹"
+                    "Bid amount INR " + scaledAmount.toPlainString()
+                            + " must be greater than the current highest bid of INR "
                             + currentHighest.getAmount().toPlainString());
         }
 
@@ -183,6 +189,9 @@ public class AuctionService {
         }
 
         CropLot lot = dataStore.getAllCropLots().get(auction.getLotId());
+        if (lot == null) {
+            throw new EntityNotFoundException("Crop lot not found with ID: " + auction.getLotId());
+        }
 
         if (auction.getBidCount() > 0) {
             // Winner is at the head of the PriorityQueue
