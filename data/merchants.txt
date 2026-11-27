@@ -1,0 +1,4 @@
+M101|Suresh Agarwal|9876543211|Agarwal Trading Co
+M102|Priya Sharma|9876543212|Sharma Agri Exports
+M103|Ravi Jain|9876543213|Jain Commodities
+M104|Deepak Gupta|9876543214|Gupta Wholesale

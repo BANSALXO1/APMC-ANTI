@@ -1,0 +1,4 @@
+F101|Ramesh Patil|9876543201|Nashik
+F102|Sunita Devi|9876543202|Sangli
+F103|Govind Jadhav|9876543203|Solapur
+F104|Meena Kale|9876543204|Kolhapur
