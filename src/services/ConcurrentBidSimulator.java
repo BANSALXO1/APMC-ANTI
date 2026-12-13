@@ -11,6 +11,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Demonstrates concurrent multi-merchant bidding using Java Multithreading:
@@ -72,7 +73,8 @@ public class ConcurrentBidSimulator {
         ExecutorService pool = Executors.newFixedThreadPool(merchantIds.length);
         CountDownLatch startGate = new CountDownLatch(1);
         CountDownLatch doneLatch = new CountDownLatch(merchantIds.length);
-        final int[] counts = new int[2]; // [0] = accepted, [1] = rejected
+        AtomicInteger accepted = new AtomicInteger(0);
+        AtomicInteger rejected = new AtomicInteger(0);
 
         for (int i = 0; i < merchantIds.length; i++) {
             final String mId = merchantIds[i];
@@ -82,11 +84,11 @@ public class ConcurrentBidSimulator {
                 try {
                     startGate.await(); // all threads start racing at the same instant
                     Bid bid = as.placeBid(auction.getAuctionId(), mId, amt);
-                    synchronized (counts) { counts[0]++; }
+                    accepted.incrementAndGet();
                     logs.add(String.format("[%s] Merchant %s bid INR %s -> ACCEPTED (%s, seq=%d)",
                             tName, mId, amt.toPlainString(), bid.getBidId(), bid.getSequenceNumber()));
                 } catch (Exception e) {
-                    synchronized (counts) { counts[1]++; }
+                    rejected.incrementAndGet();
                     logs.add(String.format("[%s] Merchant %s bid INR %s -> REJECTED (%s)",
                             tName, mId, amt.toPlainString(), e.getMessage()));
                 } finally {
@@ -100,6 +102,6 @@ public class ConcurrentBidSimulator {
         pool.shutdownNow();
 
         Auction closed = as.closeAuction(auction.getAuctionId());
-        return new SimulationReport(logs, closed, counts[0], counts[1]);
+        return new SimulationReport(logs, closed, accepted.get(), rejected.get());
     }
 }

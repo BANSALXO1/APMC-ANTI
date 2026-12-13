@@ -1,12 +1,13 @@
 package utils;
 
 import storage.DataStore;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Background daemon thread that periodically persists dirty DataStore changes to disk.
  * Demonstrates Java Multithreading:
  *   - Implements Runnable and runs as a daemon Thread
- *   - Uses volatile lifecycle flag for clean cross-thread visibility
+ *   - Uses volatile lifecycle flag and AtomicInteger for cross-thread visibility
  *   - Relies on DataStore synchronization for thread-safe saves
  */
 public class AutoSaveThread implements Runnable {
@@ -14,7 +15,7 @@ public class AutoSaveThread implements Runnable {
     private final long intervalMillis;
     private volatile boolean running;
     private Thread workerThread;
-    private int saveCount;
+    private final AtomicInteger saveCount = new AtomicInteger(0);
 
     public AutoSaveThread(DataStore dataStore, long intervalMillis) {
         this.dataStore = dataStore;
@@ -55,7 +56,7 @@ public class AutoSaveThread implements Runnable {
     }
 
     public int getSaveCount() {
-        return saveCount;
+        return saveCount.get();
     }
 
     @Override
@@ -70,7 +71,7 @@ public class AutoSaveThread implements Runnable {
             }
             if (running && dataStore.isDirty()) {
                 dataStore.saveAll();
-                saveCount++;
+                saveCount.incrementAndGet();
             }
         }
     }

@@ -41,14 +41,7 @@ public class CropLotService {
     public CropLot registerCropLot(String farmerId, String cropName, double quantity,
                                    String qualityGrade, String minimumBid)
             throws EntityNotFoundException, ValidationException {
-        // Verify farmer exists
-        Farmer farmer = dataStore.getAllFarmers().get(farmerId);
-        if (farmer == null) {
-            throw new EntityNotFoundException("Farmer not found with ID: " + farmerId
-                    + ". Cannot register a crop lot for a non-existent farmer.");
-        }
-
-        // Validate inputs
+        // Validate inputs first
         InputValidator.validateNotBlank(cropName, "Crop name");
         InputValidator.validatePositiveQuantity(quantity);
         InputValidator.validateQualityGrade(qualityGrade);
@@ -57,11 +50,20 @@ public class CropLotService {
         BigDecimal minBidDecimal = new BigDecimal(minimumBid.trim())
                 .setScale(2, RoundingMode.HALF_UP);
 
-        String lotId = IdGenerator.nextCropLotId();
-        CropLot lot = new CropLot(lotId, farmerId.trim(), cropName.trim(),
-                quantity, qualityGrade.trim().toUpperCase(), minBidDecimal);
-        dataStore.addCropLot(lot);
-        return lot;
+        synchronized (dataStore) {
+            // Verify farmer exists
+            Farmer farmer = dataStore.getAllFarmers().get(farmerId);
+            if (farmer == null) {
+                throw new EntityNotFoundException("Farmer not found with ID: " + farmerId
+                        + ". Cannot register a crop lot for a non-existent farmer.");
+            }
+
+            String lotId = IdGenerator.nextCropLotId();
+            CropLot lot = new CropLot(lotId, farmerId.trim(), cropName.trim(),
+                    quantity, qualityGrade.trim().toUpperCase(), minBidDecimal);
+            dataStore.addCropLot(lot);
+            return lot;
+        }
     }
 
     /**
@@ -72,18 +74,22 @@ public class CropLotService {
      * @throws EntityNotFoundException if no lot with the given ID exists
      */
     public CropLot getCropLotById(String lotId) throws EntityNotFoundException {
-        CropLot lot = dataStore.getAllCropLots().get(lotId);
-        if (lot == null) {
-            throw new EntityNotFoundException("Crop lot not found with ID: " + lotId);
+        synchronized (dataStore) {
+            CropLot lot = dataStore.getAllCropLots().get(lotId);
+            if (lot == null) {
+                throw new EntityNotFoundException("Crop lot not found with ID: " + lotId);
+            }
+            return lot;
         }
-        return lot;
     }
 
     /**
      * Returns all registered crop lots.
      */
     public List<CropLot> getAllCropLots() {
-        return new ArrayList<>(dataStore.getAllCropLots().values());
+        synchronized (dataStore) {
+            return new ArrayList<>(dataStore.getAllCropLots().values());
+        }
     }
 
     /**
@@ -93,13 +99,15 @@ public class CropLotService {
      * @return list of crop lots for the farmer (may be empty)
      */
     public List<CropLot> getCropLotsByFarmer(String farmerId) {
-        List<CropLot> result = new ArrayList<>();
-        for (CropLot lot : dataStore.getAllCropLots().values()) {
-            if (lot.getFarmerId().equals(farmerId)) {
-                result.add(lot);
+        synchronized (dataStore) {
+            List<CropLot> result = new ArrayList<>();
+            for (CropLot lot : dataStore.getAllCropLots().values()) {
+                if (lot.getFarmerId().equals(farmerId)) {
+                    result.add(lot);
+                }
             }
+            return result;
         }
-        return result;
     }
 
     /**
@@ -109,12 +117,14 @@ public class CropLotService {
      * @return list of matching crop lots
      */
     public List<CropLot> getCropLotsByStatus(CropLotStatus status) {
-        List<CropLot> result = new ArrayList<>();
-        for (CropLot lot : dataStore.getAllCropLots().values()) {
-            if (lot.getStatus() == status) {
-                result.add(lot);
+        synchronized (dataStore) {
+            List<CropLot> result = new ArrayList<>();
+            for (CropLot lot : dataStore.getAllCropLots().values()) {
+                if (lot.getStatus() == status) {
+                    result.add(lot);
+                }
             }
+            return result;
         }
-        return result;
     }
 }

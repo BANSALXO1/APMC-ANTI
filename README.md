@@ -73,7 +73,7 @@ APMC-ANTI/
 ├── sql/
 │   └── schema.sql                 # MySQL DDL schema for JDBC sync
 ├── tests/
-│   └── SystemTest.java            # 107 automated tests, zero dependencies
+│   └── SystemTest.java            # 109 automated tests, zero dependencies
 ├── data/                      # Pipe-delimited UTF-8 persistence files
 ├── docs/                      # Project documentation
 └── out/                       # Compiled .class files (git-ignored)

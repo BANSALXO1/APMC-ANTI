@@ -36,17 +36,19 @@ public class FarmerService {
         InputValidator.validatePhone(phone);
         InputValidator.validateNotBlank(village, "Village");
 
-        // Check for duplicate phone numbers
-        for (Farmer f : dataStore.getAllFarmers().values()) {
-            if (f.getPhone().equals(phone.trim())) {
-                throw new ValidationException("Phone number " + phone + " is already registered to Farmer " + f.getId() + " (" + f.getName() + ").");
+        // Check for duplicate phone numbers and register atomically
+        synchronized (dataStore) {
+            for (Farmer f : dataStore.getAllFarmers().values()) {
+                if (f.getPhone().equals(phone.trim())) {
+                    throw new ValidationException("Phone number " + phone + " is already registered to Farmer " + f.getId() + " (" + f.getName() + ").");
+                }
             }
-        }
 
-        String id = IdGenerator.nextFarmerId();
-        Farmer farmer = new Farmer(id, name.trim(), phone.trim(), village.trim());
-        dataStore.addFarmer(farmer);
-        return farmer;
+            String id = IdGenerator.nextFarmerId();
+            Farmer farmer = new Farmer(id, name.trim(), phone.trim(), village.trim());
+            dataStore.addFarmer(farmer);
+            return farmer;
+        }
     }
 
     /**
@@ -57,18 +59,22 @@ public class FarmerService {
      * @throws EntityNotFoundException if no farmer with the given ID exists
      */
     public Farmer getFarmerById(String farmerId) throws EntityNotFoundException {
-        Farmer farmer = dataStore.getAllFarmers().get(farmerId);
-        if (farmer == null) {
-            throw new EntityNotFoundException("Farmer not found with ID: " + farmerId);
+        synchronized (dataStore) {
+            Farmer farmer = dataStore.getAllFarmers().get(farmerId);
+            if (farmer == null) {
+                throw new EntityNotFoundException("Farmer not found with ID: " + farmerId);
+            }
+            return farmer;
         }
-        return farmer;
     }
 
     /**
      * Returns all registered farmers as a list.
      */
     public List<Farmer> getAllFarmers() {
-        return new ArrayList<>(dataStore.getAllFarmers().values());
+        synchronized (dataStore) {
+            return new ArrayList<>(dataStore.getAllFarmers().values());
+        }
     }
 
     /**
@@ -85,30 +91,32 @@ public class FarmerService {
      */
     public Farmer updateFarmer(String farmerId, String newName, String newPhone, String newVillage)
             throws EntityNotFoundException, ValidationException {
-        Farmer farmer = getFarmerById(farmerId);
+        synchronized (dataStore) {
+            Farmer farmer = getFarmerById(farmerId);
 
-        if (newName != null && !newName.trim().isEmpty()) {
-            InputValidator.validateNotBlank(newName, "Farmer name");
-            farmer.setName(newName.trim());
-        }
-        if (newPhone != null && !newPhone.trim().isEmpty()) {
-            InputValidator.validatePhone(newPhone);
-            String trimmedPhone = newPhone.trim();
-            // Check duplicate phone (excluding this farmer)
-            for (Farmer f : dataStore.getAllFarmers().values()) {
-                if (!f.getId().equals(farmerId) && f.getPhone().equals(trimmedPhone)) {
-                    throw new ValidationException("Phone number " + trimmedPhone
-                            + " is already registered to Farmer " + f.getId() + " (" + f.getName() + ").");
-                }
+            if (newName != null && !newName.trim().isEmpty()) {
+                InputValidator.validateNotBlank(newName, "Farmer name");
+                farmer.setName(newName.trim());
             }
-            farmer.setPhone(trimmedPhone);
-        }
-        if (newVillage != null && !newVillage.trim().isEmpty()) {
-            InputValidator.validateNotBlank(newVillage, "Village");
-            farmer.setVillage(newVillage.trim());
-        }
+            if (newPhone != null && !newPhone.trim().isEmpty()) {
+                InputValidator.validatePhone(newPhone);
+                String trimmedPhone = newPhone.trim();
+                // Check duplicate phone (excluding this farmer)
+                for (Farmer f : dataStore.getAllFarmers().values()) {
+                    if (!f.getId().equals(farmerId) && f.getPhone().equals(trimmedPhone)) {
+                        throw new ValidationException("Phone number " + trimmedPhone
+                                + " is already registered to Farmer " + f.getId() + " (" + f.getName() + ").");
+                    }
+                }
+                farmer.setPhone(trimmedPhone);
+            }
+            if (newVillage != null && !newVillage.trim().isEmpty()) {
+                InputValidator.validateNotBlank(newVillage, "Village");
+                farmer.setVillage(newVillage.trim());
+            }
 
-        dataStore.markDirty();
-        return farmer;
+            dataStore.markDirty();
+            return farmer;
+        }
     }
 }

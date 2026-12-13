@@ -35,7 +35,7 @@
 
 ```
 ==========================================
-  TOTAL: 107 | PASSED: 107 | FAILED: 0
+  TOTAL: 109 | PASSED: 109 | FAILED: 0
 ==========================================
   RESULT: ALL TESTS PASSED!
 ```
@@ -56,7 +56,7 @@
 - `db.properties.example`
 
 ### Tests (1 file)
-- `tests/SystemTest.java` — 107 tests, zero dependencies
+- `tests/SystemTest.java` — 109 tests, zero dependencies
 
 ### Data (5 files)
 - `data/farmers.txt` — 4 demo farmers
@@ -71,5 +71,5 @@
 - `docs/CLASS_DIAGRAM.md` — Mermaid class diagrams
 - `docs/FLOW_DIAGRAM.md` — Mermaid flow diagrams
 - `docs/JAVA_CONCEPTS.md` — Concept-to-code mapping
-- `docs/TEST_CASES.md` — All 107 test cases documented
+- `docs/TEST_CASES.md` — All 109 test cases documented
 - `docs/PROGRESS.md` — This file

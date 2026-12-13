@@ -3,7 +3,7 @@
 ## Test Suite: `tests/SystemTest.java`
 - **Framework:** Zero-dependency (no JUnit/TestNG)
 - **Isolation:** Uses temporary data directory per run
-- **Total Tests:** 107
+- **Total Tests:** 109
 - **Exit Code:** 0 on all pass, 1 on any failure
 
 ## Test Groups
@@ -165,7 +165,7 @@
 | 11 | Valid BigDecimal price | "2500.75" | Pass |
 | 12 | Negative BigDecimal price | "-100.50" | ValidationException |
 
-### 17. Multithreading & JDBC Bridge Tests (10 tests)
+### 17. Multithreading & JDBC Bridge Tests (12 tests)
 | # | Test Name | Description | Expected |
 |---|-----------|-------------|----------|
 | 1 | Concurrent IdGenerator | 8 threads × 5 bid IDs | 40 unique IDs |
@@ -178,3 +178,5 @@
 | 8 | AutoSaveThread file output | Disk file written | `farmers.txt` exists |
 | 9 | DatabaseManager status | `testConnection()` offline/online | Non-blank status |
 | 10 | DatabaseManager offline | `syncToDatabase()` without driver | Clean `SQLException` |
+| 11 | Concurrent stress completion | 4 bidder threads + rapid `AutoSaveThread` | Completes within 5s |
+| 12 | No deadlock / CME | Concurrent `saveAll()`, `placeBid()`, `getAllAuctions()` | Zero exceptions |

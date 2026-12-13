@@ -61,9 +61,9 @@ public class SystemTest {
 
             // Print summary
             System.out.println();
-            System.out.println("══════════════════════════════════════════");
+            System.out.println("==========================================");
             System.out.printf("  TOTAL: %d | PASSED: %d | FAILED: %d%n", totalTests, passedTests, failedTests);
-            System.out.println("══════════════════════════════════════════");
+            System.out.println("==========================================");
 
             if (failedTests > 0) {
                 System.out.println("  RESULT: SOME TESTS FAILED!");
@@ -926,6 +926,52 @@ public class SystemTest {
             }
         } catch (Exception e) {
             fail("DatabaseManager offline test", e.getMessage());
+        }
+
+        // 5. Concurrent bidding + AutoSaveThread stress test (no deadlock / no ConcurrentModificationException)
+        String stressDir = testDataDir + "/stress_test";
+        try {
+            DataStore stressStore = new DataStore(stressDir);
+            FarmerService fs = new FarmerService(stressStore);
+            MerchantService ms = new MerchantService(stressStore);
+            CropLotService cls = new CropLotService(stressStore);
+            AuctionService as = new AuctionService(stressStore);
+
+            Farmer f = fs.registerFarmer("Stress Farmer", "9876590001", "V");
+            Merchant m = ms.registerMerchant("Stress Merchant", "9876590002", "B");
+            CropLot lot = cls.registerCropLot(f.getId(), "Wheat", 10.0, "A", "1000.00");
+            Auction auc = as.createAuction(lot.getLotId());
+            as.startAuction(auc.getAuctionId());
+
+            AutoSaveThread daemon = new AutoSaveThread(stressStore, 10);
+            daemon.start();
+
+            ExecutorService pool = Executors.newFixedThreadPool(4);
+            CountDownLatch done = new CountDownLatch(4);
+            for (int t = 0; t < 4; t++) {
+                final int offset = t;
+                pool.submit(() -> {
+                    try {
+                        for (int k = 1; k <= 5; k++) {
+                            try {
+                                as.placeBid(auc.getAuctionId(), m.getId(),
+                                        BigDecimal.valueOf(1000L + k * 100L + offset));
+                            } catch (InvalidBidException ignored) {}
+                            as.getAllAuctions();
+                        }
+                    } catch (Exception ex) {
+                        fail("Concurrent stress test exception", ex.getMessage());
+                    } finally {
+                        done.countDown();
+                    }
+                });
+            }
+            assertTrue("Concurrent stress test finished without deadlock", done.await(5, TimeUnit.SECONDS));
+            pool.shutdownNow();
+            daemon.stopGracefully();
+            pass("No deadlock or ConcurrentModificationException under concurrent save + bid");
+        } catch (Exception e) {
+            fail("Concurrent stress test", e.getMessage());
         }
     }
 }

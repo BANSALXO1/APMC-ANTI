@@ -36,18 +36,20 @@ public class MerchantService {
         InputValidator.validatePhone(phone);
         InputValidator.validateNotBlank(businessName, "Business name");
 
-        // Check for duplicate phone numbers
-        for (Merchant m : dataStore.getAllMerchants().values()) {
-            if (m.getPhone().equals(phone.trim())) {
-                throw new ValidationException("Phone number " + phone + " is already registered to Merchant "
-                        + m.getId() + " (" + m.getName() + ").");
+        // Check for duplicate phone numbers and register atomically
+        synchronized (dataStore) {
+            for (Merchant m : dataStore.getAllMerchants().values()) {
+                if (m.getPhone().equals(phone.trim())) {
+                    throw new ValidationException("Phone number " + phone + " is already registered to Merchant "
+                            + m.getId() + " (" + m.getName() + ").");
+                }
             }
-        }
 
-        String id = IdGenerator.nextMerchantId();
-        Merchant merchant = new Merchant(id, name.trim(), phone.trim(), businessName.trim());
-        dataStore.addMerchant(merchant);
-        return merchant;
+            String id = IdGenerator.nextMerchantId();
+            Merchant merchant = new Merchant(id, name.trim(), phone.trim(), businessName.trim());
+            dataStore.addMerchant(merchant);
+            return merchant;
+        }
     }
 
     /**
@@ -58,18 +60,22 @@ public class MerchantService {
      * @throws EntityNotFoundException if no merchant with the given ID exists
      */
     public Merchant getMerchantById(String merchantId) throws EntityNotFoundException {
-        Merchant merchant = dataStore.getAllMerchants().get(merchantId);
-        if (merchant == null) {
-            throw new EntityNotFoundException("Merchant not found with ID: " + merchantId);
+        synchronized (dataStore) {
+            Merchant merchant = dataStore.getAllMerchants().get(merchantId);
+            if (merchant == null) {
+                throw new EntityNotFoundException("Merchant not found with ID: " + merchantId);
+            }
+            return merchant;
         }
-        return merchant;
     }
 
     /**
      * Returns all registered merchants as a list.
      */
     public List<Merchant> getAllMerchants() {
-        return new ArrayList<>(dataStore.getAllMerchants().values());
+        synchronized (dataStore) {
+            return new ArrayList<>(dataStore.getAllMerchants().values());
+        }
     }
 
     /**
@@ -86,30 +92,32 @@ public class MerchantService {
      */
     public Merchant updateMerchant(String merchantId, String newName, String newPhone, String newBusinessName)
             throws EntityNotFoundException, ValidationException {
-        Merchant merchant = getMerchantById(merchantId);
+        synchronized (dataStore) {
+            Merchant merchant = getMerchantById(merchantId);
 
-        if (newName != null && !newName.trim().isEmpty()) {
-            InputValidator.validateNotBlank(newName, "Merchant name");
-            merchant.setName(newName.trim());
-        }
-        if (newPhone != null && !newPhone.trim().isEmpty()) {
-            InputValidator.validatePhone(newPhone);
-            String trimmedPhone = newPhone.trim();
-            // Check duplicate phone (excluding this merchant)
-            for (Merchant m : dataStore.getAllMerchants().values()) {
-                if (!m.getId().equals(merchantId) && m.getPhone().equals(trimmedPhone)) {
-                    throw new ValidationException("Phone number " + trimmedPhone
-                            + " is already registered to Merchant " + m.getId() + " (" + m.getName() + ").");
-                }
+            if (newName != null && !newName.trim().isEmpty()) {
+                InputValidator.validateNotBlank(newName, "Merchant name");
+                merchant.setName(newName.trim());
             }
-            merchant.setPhone(trimmedPhone);
-        }
-        if (newBusinessName != null && !newBusinessName.trim().isEmpty()) {
-            InputValidator.validateNotBlank(newBusinessName, "Business name");
-            merchant.setBusinessName(newBusinessName.trim());
-        }
+            if (newPhone != null && !newPhone.trim().isEmpty()) {
+                InputValidator.validatePhone(newPhone);
+                String trimmedPhone = newPhone.trim();
+                // Check duplicate phone (excluding this merchant)
+                for (Merchant m : dataStore.getAllMerchants().values()) {
+                    if (!m.getId().equals(merchantId) && m.getPhone().equals(trimmedPhone)) {
+                        throw new ValidationException("Phone number " + trimmedPhone
+                                + " is already registered to Merchant " + m.getId() + " (" + m.getName() + ").");
+                    }
+                }
+                merchant.setPhone(trimmedPhone);
+            }
+            if (newBusinessName != null && !newBusinessName.trim().isEmpty()) {
+                InputValidator.validateNotBlank(newBusinessName, "Business name");
+                merchant.setBusinessName(newBusinessName.trim());
+            }
 
-        dataStore.markDirty();
-        return merchant;
+            dataStore.markDirty();
+            return merchant;
+        }
     }
 }
