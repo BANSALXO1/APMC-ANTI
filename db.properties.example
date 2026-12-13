@@ -1,0 +1,6 @@
+# Copy this file to db.properties and fill in your local MySQL credentials
+# Alternatively, set environment variables: APMC_DB_URL, APMC_DB_USER, APMC_DB_PASS
+
+db.url=jdbc:mysql://localhost:3306/apmc_mandi?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+db.user=root
+db.password=

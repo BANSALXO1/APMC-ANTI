@@ -107,3 +107,22 @@ This document maps every key Java concept demonstrated in the project to its exa
 | Service Layer | `src/services/*.java` | Business logic separated from UI | Clean architecture, testability |
 | MVC (simplified) | `src/Main.java` + services + models | UI → Service → Data | Separation of concerns |
 | Factory Method | `src/utils/IdGenerator.java` | `nextFarmerId()` etc. | Centralized ID creation |
+
+## 10. Multithreading & Concurrency
+
+| Concept | File | Class / Symbol | Rationale |
+|---------|------|----------------|-----------|
+| `Runnable` & Daemon `Thread` | `src/utils/AutoSaveThread.java` | `AutoSaveThread` | Background auto-save every 15s without blocking UI |
+| `volatile` keyword | `src/storage/DataStore.java`, `AutoSaveThread.java` | `dirty`, `running` | Cross-thread visibility for dirty flag and stop signal |
+| `synchronized` blocks/methods | `src/services/AuctionService.java`, `src/models/Auction.java`, `DataStore.java` | `synchronized (auction)` | Atomic highest-bid check + insert across racing threads |
+| `AtomicInteger` | `src/utils/IdGenerator.java` | `farmerCounter`, `bidCounter`, etc. | Lock-free thread-safe sequential ID generation |
+| `ExecutorService` & `CountDownLatch` | `src/services/ConcurrentBidSimulator.java` | `runIsolatedDemo()` | Fixed thread pool + synchronized race start for concurrent bidding |
+
+## 11. JDBC (`java.sql.*`)
+
+| Concept | File | Class / Symbol | Rationale |
+|---------|------|----------------|-----------|
+| `DriverManager` & `Connection` | `src/storage/DatabaseManager.java` | `getConnection()`, `testConnection()` | Standard JDK JDBC connectivity with graceful offline fallback |
+| `Statement` DDL & Queries | `src/storage/DatabaseManager.java` | `initializeSchema()`, `getTableCounts()` | Creates normalized MySQL tables and inspects row counts |
+| `PreparedStatement` & Batching | `src/storage/DatabaseManager.java` | `upsertFarmers()`, `loadFromDatabase()` | SQL-injection-safe parameterized batch upserts and `ResultSet` mapping |
+| JDBC Transactions | `src/storage/DatabaseManager.java` | `syncToDatabase()` | `setAutoCommit(false)` + `commit()` / `rollback()` atomic DB sync |

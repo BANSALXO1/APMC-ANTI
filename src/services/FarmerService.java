@@ -108,6 +108,7 @@ public class FarmerService {
             farmer.setVillage(newVillage.trim());
         }
 
+        dataStore.markDirty();
         return farmer;
     }
 }

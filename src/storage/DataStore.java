@@ -38,6 +38,9 @@ public class DataStore {
     /** Base directory for data files. */
     private String dataDir = "data";
 
+    /** Tracks unsaved mutations for background auto-save daemon thread. */
+    private volatile boolean dirty = false;
+
     public DataStore() {}
 
     public DataStore(String dataDir) {
@@ -48,53 +51,70 @@ public class DataStore {
         return dataDir;
     }
 
-    // ── Farmer operations ────────────────────────────────────────────────
-
-    public void addFarmer(Farmer farmer) {
-        farmers.put(farmer.getId(), farmer);
+    public boolean isDirty() {
+        return dirty;
     }
 
-    public Map<String, Farmer> getAllFarmers() {
+    public void markDirty() {
+        this.dirty = true;
+    }
+
+    public void clearDirty() {
+        this.dirty = false;
+    }
+
+    // ── Farmer operations ────────────────────────────────────────────────
+
+    public synchronized void addFarmer(Farmer farmer) {
+        farmers.put(farmer.getId(), farmer);
+        dirty = true;
+    }
+
+    public synchronized Map<String, Farmer> getAllFarmers() {
         return farmers;
     }
 
     // ── Merchant operations ──────────────────────────────────────────────
 
-    public void addMerchant(Merchant merchant) {
+    public synchronized void addMerchant(Merchant merchant) {
         merchants.put(merchant.getId(), merchant);
+        dirty = true;
     }
 
-    public Map<String, Merchant> getAllMerchants() {
+    public synchronized Map<String, Merchant> getAllMerchants() {
         return merchants;
     }
 
     // ── CropLot operations ───────────────────────────────────────────────
 
-    public void addCropLot(CropLot lot) {
+    public synchronized void addCropLot(CropLot lot) {
         cropLots.put(lot.getLotId(), lot);
+        dirty = true;
     }
 
-    public Map<String, CropLot> getAllCropLots() {
+    public synchronized Map<String, CropLot> getAllCropLots() {
         return cropLots;
     }
 
     // ── Auction operations ───────────────────────────────────────────────
 
-    public void addAuction(Auction auction) {
+    public synchronized void addAuction(Auction auction) {
         auctions.put(auction.getAuctionId(), auction);
+        dirty = true;
     }
 
-    public Map<String, Auction> getAllAuctions() {
+    public synchronized Map<String, Auction> getAllAuctions() {
         return auctions;
     }
 
     // ── Bid operations ───────────────────────────────────────────────────
 
-    public void addBid(Bid bid) {
+    public synchronized void addBid(Bid bid) {
         bids.put(bid.getBidId(), bid);
+        dirty = true;
     }
 
-    public Map<String, Bid> getAllBids() {
+    public synchronized Map<String, Bid> getAllBids() {
         return bids;
     }
 
@@ -103,7 +123,7 @@ public class DataStore {
     /**
      * Saves all in-memory data to pipe-delimited UTF-8 files in the data directory.
      */
-    public void saveAll() {
+    public synchronized void saveAll() {
         FileHandler.ensureDirectory(dataDir);
 
         // Save farmers
@@ -140,6 +160,7 @@ public class DataStore {
             bidLines.add(b.toFileString());
         }
         FileHandler.writeLines(dataDir + "/bids.txt", bidLines);
+        dirty = false;
     }
 
     // ── Load all data from files ─────────────────────────────────────────
@@ -150,7 +171,7 @@ public class DataStore {
      * After loading, resyncs IdGenerator counters to (max loaded ID + 1).
      * Re-links bids to their auctions (both PriorityQueue and bidHistory).
      */
-    public void loadAll() {
+    public synchronized void loadAll() {
         clearAll();
         FileHandler.ensureDirectory(dataDir);
         int maxFarmerId = 0, maxMerchantId = 0, maxLotId = 0, maxAuctionId = 0, maxBidId = 0;
@@ -227,6 +248,7 @@ public class DataStore {
         IdGenerator.resyncCropLot(maxLotId);
         IdGenerator.resyncAuction(maxAuctionId);
         IdGenerator.resyncBid(maxBidId);
+        dirty = false;
     }
 
     // ── Utility ──────────────────────────────────────────────────────────
@@ -234,11 +256,12 @@ public class DataStore {
     /**
      * Clears all in-memory data. Used primarily for testing.
      */
-    public void clearAll() {
+    public synchronized void clearAll() {
         farmers.clear();
         merchants.clear();
         cropLots.clear();
         auctions.clear();
         bids.clear();
+        dirty = false;
     }
 }

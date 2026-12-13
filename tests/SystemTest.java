@@ -4,6 +4,8 @@ import exceptions.*;
 import models.*;
 import services.*;
 import storage.DataStore;
+import storage.DatabaseManager;
+import utils.AutoSaveThread;
 import utils.IdGenerator;
 import utils.InputValidator;
 import utils.FileHandler;
@@ -12,7 +14,9 @@ import java.io.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.*;
-import java.util.List;
+import java.sql.SQLException;
+import java.util.*;
+import java.util.concurrent.*;
 
 /**
  * Zero-dependency automated test suite for the APMC Mandi system.
@@ -53,6 +57,7 @@ public class SystemTest {
             testBigDecimalPrecision();
             testPriorityQueueTieBreaker();
             testAuditRegressions();
+            testMultithreadingAndJdbc();
 
             // Print summary
             System.out.println();
@@ -837,6 +842,90 @@ public class SystemTest {
             fail("Reject negative BigDecimal price", "No exception thrown");
         } catch (ValidationException e) {
             pass("Reject negative BigDecimal price");
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    //  MULTITHREADING & JDBC BRIDGE TESTS
+    // ══════════════════════════════════════════════════════════════════════
+
+    private static void testMultithreadingAndJdbc() {
+        System.out.println("--- Multithreading & JDBC Bridge Tests ---");
+
+        // 1. Thread-safe IdGenerator across 8 concurrent threads
+        try {
+            int threads = 8;
+            int idsPerThread = 5;
+            Set<String> generated = ConcurrentHashMap.newKeySet();
+            ExecutorService pool = Executors.newFixedThreadPool(threads);
+            CountDownLatch latch = new CountDownLatch(threads);
+            for (int t = 0; t < threads; t++) {
+                pool.submit(() -> {
+                    for (int i = 0; i < idsPerThread; i++) {
+                        generated.add(IdGenerator.nextBidId());
+                    }
+                    latch.countDown();
+                });
+            }
+            latch.await(5, TimeUnit.SECONDS);
+            pool.shutdownNow();
+            assertEqual("Concurrent IdGenerator produces 40 unique IDs", threads * idsPerThread, generated.size());
+        } catch (Exception e) {
+            fail("Concurrent IdGenerator test", e.getMessage());
+        }
+
+        // 2. ConcurrentBidSimulator multi-threaded auction execution
+        try {
+            ConcurrentBidSimulator.SimulationReport report = ConcurrentBidSimulator.runIsolatedDemo();
+            Auction closed = report.getClosedAuction();
+            assertEqual("Concurrent simulation auction COMPLETED", AuctionStatus.COMPLETED, closed.getStatus());
+            assertEqual("Concurrent simulation highest bid wins",
+                    new BigDecimal("2850.00"), closed.getWinningBidAmount());
+            assertEqual("Concurrent simulation bidHistory matches bidQueue size",
+                    closed.getBidHistory().size(), closed.getBidQueue().size());
+            assertTrue("Concurrent simulation had >= 1 accepted bid", report.getAcceptedBids() >= 1);
+        } catch (Exception e) {
+            fail("ConcurrentBidSimulator test", e.getMessage());
+        }
+
+        // 3. AutoSaveThread daemon saves dirty DataStore and stops cleanly
+        String autoSaveDir = testDataDir + "/autosave_test";
+        try {
+            DataStore autoStore = new DataStore(autoSaveDir);
+            AutoSaveThread daemon = new AutoSaveThread(autoStore, 50);
+            daemon.start();
+            assertTrue("AutoSaveThread daemon is running", daemon.isRunning());
+
+            FarmerService fs = new FarmerService(autoStore);
+            fs.registerFarmer("AutoSave Farmer", "9876509999", "DaemonVillage");
+            Thread.sleep(200);
+            daemon.stopGracefully();
+
+            assertTrue("AutoSaveThread performed at least 1 background save", daemon.getSaveCount() >= 1);
+            assertTrue("AutoSaveThread created farmers.txt on disk",
+                    Files.exists(Paths.get(autoSaveDir + "/farmers.txt")));
+        } catch (Exception e) {
+            fail("AutoSaveThread daemon test", e.getMessage());
+        }
+
+        // 4. DatabaseManager graceful offline handling when no driver / DB configured
+        try {
+            DatabaseManager db = new DatabaseManager("jdbc:mysql://localhost:3306/apmc_mandi", "root", "");
+            String status = db.testConnection();
+            assertTrue("DatabaseManager.testConnection() returns non-empty status",
+                    status != null && !status.isBlank());
+            if (!db.isDriverAvailable()) {
+                try {
+                    db.syncToDatabase(new DataStore(testDataDir));
+                    fail("DatabaseManager throws SQLException when driver absent", "No exception thrown");
+                } catch (SQLException expected) {
+                    pass("DatabaseManager throws clean SQLException when driver absent");
+                }
+            } else {
+                pass("DatabaseManager driver detection verified");
+            }
+        } catch (Exception e) {
+            fail("DatabaseManager offline test", e.getMessage());
         }
     }
 }

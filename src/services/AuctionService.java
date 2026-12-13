@@ -88,6 +88,7 @@ public class AuctionService {
                     "Auction " + auctionId + " cannot be started. Current status: " + auction.getStatus());
         }
         auction.setStatus(AuctionStatus.ACTIVE);
+        dataStore.markDirty();
         return auction;
     }
 
@@ -125,35 +126,44 @@ public class AuctionService {
                     "Merchant not found with ID: " + merchantId + ". Only registered merchants can bid.");
         }
 
-        // Get the crop lot for minimum bid check
-        CropLot lot = dataStore.getAllCropLots().get(auction.getLotId());
-        if (lot == null) {
-            throw new EntityNotFoundException("Crop lot not found with ID: " + auction.getLotId());
-        }
+        // Synchronize per-auction so concurrent bidding threads cannot interleave
+        // highest-bid checks, sequence assignment, and PriorityQueue updates.
+        synchronized (auction) {
+            if (auction.getStatus() != AuctionStatus.ACTIVE) {
+                throw new InvalidAuctionStateException(
+                        "Cannot place bids. Auction " + auctionId + " status: " + auction.getStatus());
+            }
 
-        // Guard 3: Bid must be >= minimumBid
-        BigDecimal scaledAmount = amount.setScale(2, RoundingMode.HALF_UP);
-        if (scaledAmount.compareTo(lot.getMinimumBid()) < 0) {
-            throw new InvalidBidException(
-                    "Bid amount INR " + scaledAmount.toPlainString()
-                            + " is below the minimum bid of INR " + lot.getMinimumBid().toPlainString());
-        }
+            // Get the crop lot for minimum bid check
+            CropLot lot = dataStore.getAllCropLots().get(auction.getLotId());
+            if (lot == null) {
+                throw new EntityNotFoundException("Crop lot not found with ID: " + auction.getLotId());
+            }
 
-        // Guard 4: Bid must be > current highest bid
-        Bid currentHighest = auction.peekHighestBid();
-        if (currentHighest != null && scaledAmount.compareTo(currentHighest.getAmount()) <= 0) {
-            throw new InvalidBidException(
-                    "Bid amount INR " + scaledAmount.toPlainString()
-                            + " must be greater than the current highest bid of INR "
-                            + currentHighest.getAmount().toPlainString());
-        }
+            // Guard 3: Bid must be >= minimumBid
+            BigDecimal scaledAmount = amount.setScale(2, RoundingMode.HALF_UP);
+            if (scaledAmount.compareTo(lot.getMinimumBid()) < 0) {
+                throw new InvalidBidException(
+                        "Bid amount INR " + scaledAmount.toPlainString()
+                                + " is below the minimum bid of INR " + lot.getMinimumBid().toPlainString());
+            }
 
-        // Create and register the bid
-        String bidId = IdGenerator.nextBidId();
-        Bid bid = new Bid(bidId, auctionId, merchantId, scaledAmount, auction.getNextSequence());
-        auction.addBid(bid);
-        dataStore.addBid(bid);
-        return bid;
+            // Guard 4: Bid must be > current highest bid
+            Bid currentHighest = auction.peekHighestBid();
+            if (currentHighest != null && scaledAmount.compareTo(currentHighest.getAmount()) <= 0) {
+                throw new InvalidBidException(
+                        "Bid amount INR " + scaledAmount.toPlainString()
+                                + " must be greater than the current highest bid of INR "
+                                + currentHighest.getAmount().toPlainString());
+            }
+
+            // Create and register the bid
+            String bidId = IdGenerator.nextBidId();
+            Bid bid = new Bid(bidId, auctionId, merchantId, scaledAmount, auction.getNextSequence());
+            auction.addBid(bid);
+            dataStore.addBid(bid);
+            return bid;
+        }
     }
 
     /**
@@ -179,38 +189,41 @@ public class AuctionService {
             throws EntityNotFoundException, InvalidAuctionStateException {
         Auction auction = getAuctionById(auctionId);
 
-        if (auction.getStatus() != AuctionStatus.ACTIVE) {
-            throw new InvalidAuctionStateException(
-                    "Auction " + auctionId + " cannot be closed. Current status: " + auction.getStatus());
+        synchronized (auction) {
+            if (auction.getStatus() != AuctionStatus.ACTIVE) {
+                throw new InvalidAuctionStateException(
+                        "Auction " + auctionId + " cannot be closed. Current status: " + auction.getStatus());
+            }
+
+            CropLot lot = dataStore.getAllCropLots().get(auction.getLotId());
+            if (lot == null) {
+                throw new EntityNotFoundException("Crop lot not found with ID: " + auction.getLotId());
+            }
+
+            if (auction.getBidCount() > 0) {
+                // Winner is at the head of the PriorityQueue
+                Bid winner = auction.peekHighestBid();
+                auction.setWinningBidId(winner.getBidId());
+                auction.setWinningMerchantId(winner.getMerchantId());
+                auction.setWinningBidAmount(winner.getAmount());
+
+                // Total Crop Value = Quantity × Winning Bid (BigDecimal)
+                BigDecimal quantity = BigDecimal.valueOf(lot.getQuantity())
+                        .setScale(2, RoundingMode.HALF_UP);
+                BigDecimal totalValue = quantity.multiply(winner.getAmount())
+                        .setScale(2, RoundingMode.HALF_UP);
+                auction.setTotalCropValue(totalValue);
+
+                lot.setStatus(CropLotStatus.SOLD);
+            } else {
+                // No bids — lot is UNSOLD
+                lot.setStatus(CropLotStatus.UNSOLD);
+            }
+
+            auction.setStatus(AuctionStatus.COMPLETED);
+            dataStore.markDirty();
+            return auction;
         }
-
-        CropLot lot = dataStore.getAllCropLots().get(auction.getLotId());
-        if (lot == null) {
-            throw new EntityNotFoundException("Crop lot not found with ID: " + auction.getLotId());
-        }
-
-        if (auction.getBidCount() > 0) {
-            // Winner is at the head of the PriorityQueue
-            Bid winner = auction.peekHighestBid();
-            auction.setWinningBidId(winner.getBidId());
-            auction.setWinningMerchantId(winner.getMerchantId());
-            auction.setWinningBidAmount(winner.getAmount());
-
-            // Total Crop Value = Quantity × Winning Bid (BigDecimal)
-            BigDecimal quantity = BigDecimal.valueOf(lot.getQuantity())
-                    .setScale(2, RoundingMode.HALF_UP);
-            BigDecimal totalValue = quantity.multiply(winner.getAmount())
-                    .setScale(2, RoundingMode.HALF_UP);
-            auction.setTotalCropValue(totalValue);
-
-            lot.setStatus(CropLotStatus.SOLD);
-        } else {
-            // No bids — lot is UNSOLD
-            lot.setStatus(CropLotStatus.UNSOLD);
-        }
-
-        auction.setStatus(AuctionStatus.COMPLETED);
-        return auction;
     }
 
     /**

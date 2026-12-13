@@ -109,6 +109,7 @@ public class MerchantService {
             merchant.setBusinessName(newBusinessName.trim());
         }
 
+        dataStore.markDirty();
         return merchant;
     }
 }

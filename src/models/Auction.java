@@ -85,11 +85,11 @@ public class Auction {
 
     /**
      * Adds a bid to both the PriorityQueue and the chronological bid history.
-     * Increments the internal sequence counter.
+     * Synchronized for thread-safe concurrent bidding.
      *
      * @param bid the bid to add
      */
-    public void addBid(Bid bid) {
+    public synchronized void addBid(Bid bid) {
         bidHistory.add(bid);
         bidQueue.add(bid);
         nextSequence++;
@@ -100,19 +100,19 @@ public class Auction {
      *
      * @return the highest bid, or null if no bids have been placed
      */
-    public Bid peekHighestBid() {
+    public synchronized Bid peekHighestBid() {
         return bidQueue.peek();
     }
 
     /**
      * Returns the number of bids placed in this auction.
      */
-    public int getBidCount() {
+    public synchronized int getBidCount() {
         return bidHistory.size();
     }
 
     @Override
-    public String toString() {
+    public synchronized String toString() {
         String result = String.format("Auction %s | Lot: %s | Status: %s | Bids: %d",
                 auctionId, lotId, status, bidHistory.size());
         if (winningBidAmount != null) {
@@ -129,7 +129,7 @@ public class Auction {
      * Serializes this Auction to a pipe-delimited string for file persistence.
      * Winner fields are stored as empty strings if no winner.
      */
-    public String toFileString() {
+    public synchronized String toFileString() {
         return auctionId + "|" + lotId + "|" + status.name() + "|"
                 + (winningBidId != null ? winningBidId : "") + "|"
                 + (winningMerchantId != null ? winningMerchantId : "") + "|"
@@ -168,7 +168,7 @@ public class Auction {
      * Re-adds a bid loaded from file to both the PriorityQueue and bid history,
      * WITHOUT incrementing the sequence counter (since it's already set from the file).
      */
-    public void addBidFromFile(Bid bid) {
+    public synchronized void addBidFromFile(Bid bid) {
         bidHistory.add(bid);
         bidQueue.add(bid);
         if (bid.getSequenceNumber() >= nextSequence) {
