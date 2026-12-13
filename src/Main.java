@@ -403,9 +403,13 @@ public class Main {
             System.out.println("  ------------------------------------------------------------------------");
             System.out.println("  Accepted Bids: " + report.getAcceptedBids()
                     + " | Rejected Race Bids: " + report.getRejectedBids());
-            System.out.println("  Winning Merchant: " + closed.getWinningMerchantId()
-                    + " | Winning Bid: INR " + closed.getWinningBidAmount().toPlainString()
-                    + " | Total Value: INR " + closed.getTotalCropValue().toPlainString());
+            if (closed.getWinningBidAmount() != null && closed.getTotalCropValue() != null) {
+                System.out.println("  Winning Merchant: " + closed.getWinningMerchantId()
+                        + " | Winning Bid: INR " + closed.getWinningBidAmount().toPlainString()
+                        + " | Total Value: INR " + closed.getTotalCropValue().toPlainString());
+            } else {
+                System.out.println("  Result: No winning bid recorded.");
+            }
         } catch (Exception e) {
             System.out.println("  [ERROR] Simulation failed: " + e.getMessage());
         }
@@ -494,7 +498,9 @@ public class Main {
                 if (lot != null) {
                     System.out.println("  |  Quantity:    " + lot.getQuantity() + " quintals");
                 }
-                System.out.println("  |  Total Value: INR " + auction.getTotalCropValue().toPlainString());
+                String totalStr = (auction.getTotalCropValue() != null)
+                        ? auction.getTotalCropValue().toPlainString() : "0.00";
+                System.out.println("  |  Total Value: INR " + totalStr);
             } else {
                 System.out.println("  |  ------------------------------------------------");
                 System.out.println("  |  RESULT: No bids received - Lot marked UNSOLD");
@@ -542,7 +548,9 @@ public class Main {
             if (a.getWinningBidAmount() != null) {
                 System.out.println("  |  Winner: Merchant " + a.getWinningMerchantId()
                         + " | Winning Bid: INR " + a.getWinningBidAmount().toPlainString());
-                System.out.println("  |  Total Crop Value: INR " + a.getTotalCropValue().toPlainString());
+                String totalStr = (a.getTotalCropValue() != null)
+                        ? a.getTotalCropValue().toPlainString() : "0.00";
+                System.out.println("  |  Total Crop Value: INR " + totalStr);
                 System.out.println("  |  Lot Status: SOLD");
             } else {
                 System.out.println("  |  Result: UNSOLD (no bids received)");
