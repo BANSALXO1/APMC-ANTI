@@ -12,6 +12,9 @@ lib/
 .idea/
 *.iml
 .vscode/
+.project
+.classpath
+.settings/
 
 # OS junk
 .DS_Store
