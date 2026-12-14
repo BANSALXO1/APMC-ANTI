@@ -82,7 +82,7 @@ public class Main {
     }
 
     // ======================================================================
-    //  BANNER & MENUS
+    // BANNER & MENUS
     // ======================================================================
 
     private static void printBanner() {
@@ -109,7 +109,7 @@ public class Main {
     }
 
     // ======================================================================
-    //  1. FARMER MANAGEMENT
+    // 1. FARMER MANAGEMENT
     // ======================================================================
 
     private static void farmerMenu() {
@@ -191,7 +191,7 @@ public class Main {
     }
 
     // ======================================================================
-    //  2. MERCHANT MANAGEMENT
+    // 2. MERCHANT MANAGEMENT
     // ======================================================================
 
     private static void merchantMenu() {
@@ -273,7 +273,7 @@ public class Main {
     }
 
     // ======================================================================
-    //  3. CROP LOT MANAGEMENT
+    // 3. CROP LOT MANAGEMENT
     // ======================================================================
 
     private static void cropLotMenu() {
@@ -326,14 +326,16 @@ public class Main {
         System.out.println("\n  +--------------------------------- ALL CROP LOTS ---------------------------------+");
         System.out.printf("  | %-10s | %-8s | %-12s | %-8s | %-5s | %-12s | %-13s |%n",
                 "Lot ID", "Farmer", "Crop", "Qty(qtl)", "Grade", "Min Bid(INR)", "Status");
-        System.out.println("  +------------+----------+--------------+----------+-------+--------------+---------------+");
+        System.out.println(
+                "  +------------+----------+--------------+----------+-------+--------------+---------------+");
         for (CropLot lot : all) {
             System.out.printf("  | %-10s | %-8s | %-12s | %8.2f | %-5s | %12s | %-13s |%n",
                     lot.getLotId(), lot.getFarmerId(), lot.getCropName(),
                     lot.getQuantity(), lot.getQualityGrade(),
                     lot.getMinimumBid().toPlainString(), lot.getStatus());
         }
-        System.out.println("  +------------+----------+--------------+----------+-------+--------------+---------------+");
+        System.out.println(
+                "  +------------+----------+--------------+----------+-------+--------------+---------------+");
         System.out.println("  Total crop lots: " + all.size());
     }
 
@@ -361,7 +363,7 @@ public class Main {
     }
 
     // ======================================================================
-    //  4. AUCTION MANAGEMENT
+    // 4. AUCTION MANAGEMENT
     // ======================================================================
 
     private static void auctionMenu() {
@@ -526,7 +528,7 @@ public class Main {
     }
 
     // ======================================================================
-    //  5. VIEW AUCTION RESULTS
+    // 5. VIEW AUCTION RESULTS
     // ======================================================================
 
     private static void viewAuctionResults() {
@@ -549,7 +551,8 @@ public class Main {
                 System.out.println("  |  Winner: Merchant " + a.getWinningMerchantId()
                         + " | Winning Bid: INR " + a.getWinningBidAmount().toPlainString());
                 String totalStr = (a.getTotalCropValue() != null)
-                        ? a.getTotalCropValue().toPlainString() : "0.00";
+                        ? a.getTotalCropValue().toPlainString()
+                        : "0.00";
                 System.out.println("  |  Total Crop Value: INR " + totalStr);
                 System.out.println("  |  Lot Status: SOLD");
             } else {
@@ -568,7 +571,7 @@ public class Main {
     }
 
     // ======================================================================
-    //  6. MANDI SUMMARY
+    // 6. MANDI SUMMARY
     // ======================================================================
 
     private static void viewMandiSummary() {
@@ -622,7 +625,7 @@ public class Main {
     }
 
     // ======================================================================
-    //  7. DATABASE (JDBC) SYNC & STATUS
+    // 7. DATABASE (JDBC) SYNC & STATUS
     // ======================================================================
 
     private static void databaseMenu() {
@@ -675,7 +678,7 @@ public class Main {
     }
 
     // ======================================================================
-    //  SAFE INPUT HELPERS (never crash on bad input)
+    // SAFE INPUT HELPERS (never crash on bad input)
     // ======================================================================
 
     /**

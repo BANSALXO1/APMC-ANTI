@@ -77,13 +77,12 @@ public class SystemTest {
             System.exit(1);
         } finally {
             // Cleanup temp directory
-            try {
-                if (testDataDir != null) {
-                    Files.walk(Paths.get(testDataDir))
-                         .sorted(java.util.Comparator.reverseOrder())
-                         .forEach(p -> { try { Files.deleteIfExists(p); } catch (IOException ignored) {} });
-                }
-            } catch (IOException ignored) {}
+            if (testDataDir != null) {
+                try (java.util.stream.Stream<Path> walk = Files.walk(Paths.get(testDataDir))) {
+                    walk.sorted(java.util.Comparator.reverseOrder())
+                        .forEach(p -> { try { Files.deleteIfExists(p); } catch (IOException ignored) {} });
+                } catch (IOException ignored) {}
+            }
         }
     }
 
@@ -623,7 +622,7 @@ public class SystemTest {
             // Create data with known IDs
             DataStore store1 = new DataStore(resyncDir);
             FarmerService fs1 = new FarmerService(store1);
-            Farmer f1 = fs1.registerFarmer("Resync F1", "9876500700", "V1");
+            fs1.registerFarmer("Resync F1", "9876500700", "V1");
             Farmer f2 = fs1.registerFarmer("Resync F2", "9876500701", "V2");
             String lastFarmerId = f2.getId();
             store1.saveAll();
@@ -762,7 +761,7 @@ public class SystemTest {
         MerchantService ms = new MerchantService(store);
         try {
             Farmer f1 = fs.registerFarmer("Audit Farmer 1", "9876501001", "V1");
-            Farmer f2 = fs.registerFarmer("Audit Farmer 2", "9876501002", "V2");
+            fs.registerFarmer("Audit Farmer 2", "9876501002", "V2");
             Farmer updatedF1 = fs.updateFarmer(f1.getId(), "Audit Farmer 1 Edited", "9876501001", "V1B");
             assertEqual("Farmer update keeping own phone succeeds", "9876501001", updatedF1.getPhone());
             try {
@@ -773,7 +772,7 @@ public class SystemTest {
             }
 
             Merchant m1 = ms.registerMerchant("Audit Merchant 1", "9876501011", "B1");
-            Merchant m2 = ms.registerMerchant("Audit Merchant 2", "9876501012", "B2");
+            ms.registerMerchant("Audit Merchant 2", "9876501012", "B2");
             Merchant updatedM1 = ms.updateMerchant(m1.getId(), "Audit Merchant 1 Edited", "9876501011", "B1B");
             assertEqual("Merchant update keeping own phone succeeds", "9876501011", updatedM1.getPhone());
             try {
