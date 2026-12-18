@@ -29,8 +29,7 @@ import java.util.Properties;
  */
 public class DatabaseManager {
     private static final String MYSQL_DRIVER = "com.mysql.cj.jdbc.Driver";
-    private static final String DEFAULT_URL =
-            "jdbc:mysql://localhost:3306/apmc_mandi?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/apmc_mandi";
 
     private final String url;
     private final String user;
