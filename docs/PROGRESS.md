@@ -15,6 +15,7 @@
 | Audit | Cross-model audit & regression fixes | ✅ Done | `fix(audit): cross-model review fixes` |
 | Final | Final review polish & docs sync | ✅ Done | `fix(final): fix README institution, submenu EOF loop, validation, ASCII UI, and docs sync` |
 | MT | Multithreading & concurrency safety | ✅ Done | `refactor(remove-jdbc): remove JDBC/database code and retain multithreading` |
+| JDBC | Live MySQL JDBC connection (`apmc_mandi`) | ✅ Done | `feat(jdbc): connect DatabaseManager to MySQL apmc_mandi with live sync` |
 
 ## Agents & Models Used
 
@@ -29,30 +30,34 @@
 | M6 | Lead Orchestrator | Claude Opus 4.6 (Thinking) | Main.java console UI |
 | M7 | Lead Orchestrator | Claude Opus 4.6 (Thinking) | SystemTest, seed data, documentation |
 | Audit & Final | Code Reviewer | Gemini 4 Hydrogen (Medium) | Cross-model audit, ASCII UI, EOF/validation fixes, regression tests |
-| Concurrency | Lead Engineer | Gemini 4 Hydrogen (High) | AutoSaveThread, ConcurrentBidSimulator, lock ordering, 107 tests |
+| Concurrency & JDBC | Lead Engineer | Gemini 4 Hydrogen (High) | AutoSaveThread, ConcurrentBidSimulator, DatabaseManager live MySQL, 109 tests |
 
 ## Test Results
 
 ```
 ==========================================
-  TOTAL: 107 | PASSED: 107 | FAILED: 0
+  TOTAL: 109 | PASSED: 109 | FAILED: 0
 ==========================================
   RESULT: ALL TESTS PASSED!
 ```
 
 ## Files Delivered
 
-### Source Code (22 files)
+### Source Code (23 files)
 - `src/Main.java`
 - `src/enums/CropLotStatus.java`, `AuctionStatus.java`
 - `src/exceptions/EntityNotFoundException.java`, `InvalidBidException.java`, `InvalidAuctionStateException.java`, `ValidationException.java`
 - `src/models/Person.java`, `Farmer.java`, `Merchant.java`, `CropLot.java`, `Bid.java`, `Auction.java`
 - `src/services/FarmerService.java`, `MerchantService.java`, `CropLotService.java`, `AuctionService.java`, `ConcurrentBidSimulator.java`
-- `src/storage/DataStore.java`
+- `src/storage/DataStore.java`, `DatabaseManager.java`
 - `src/utils/IdGenerator.java`, `InputValidator.java`, `FileHandler.java`, `AutoSaveThread.java`
 
+### SQL & Config (2 files)
+- `sql/schema.sql`
+- `db.properties.example`
+
 ### Tests (1 file)
-- `tests/SystemTest.java` — 107 tests, zero dependencies
+- `tests/SystemTest.java` — 109 tests, zero dependencies
 
 ### Data (5 files)
 - `data/farmers.txt` — 4 demo farmers
@@ -67,5 +72,5 @@
 - `docs/CLASS_DIAGRAM.md` — Mermaid class diagrams
 - `docs/FLOW_DIAGRAM.md` — Mermaid flow diagrams
 - `docs/JAVA_CONCEPTS.md` — Concept-to-code mapping
-- `docs/TEST_CASES.md` — All 107 test cases documented
+- `docs/TEST_CASES.md` — All 109 test cases documented
 - `docs/PROGRESS.md` — This file

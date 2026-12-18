@@ -4,6 +4,7 @@ import exceptions.*;
 import models.*;
 import services.*;
 import storage.DataStore;
+import storage.DatabaseManager;
 import utils.AutoSaveThread;
 import utils.IdGenerator;
 import utils.InputValidator;
@@ -13,6 +14,7 @@ import java.io.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.*;
+import java.sql.SQLException;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -55,7 +57,7 @@ public class SystemTest {
             testBigDecimalPrecision();
             testPriorityQueueTieBreaker();
             testAuditRegressions();
-            testMultithreading();
+            testMultithreadingAndJdbc();
 
             // Print summary
             System.out.println();
@@ -854,11 +856,11 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // MULTITHREADING TESTS
+    // MULTITHREADING & JDBC BRIDGE TESTS
     // ══════════════════════════════════════════════════════════════════════
 
-    private static void testMultithreading() {
-        System.out.println("--- Multithreading Tests ---");
+    private static void testMultithreadingAndJdbc() {
+        System.out.println("--- Multithreading & JDBC Bridge Tests ---");
 
         // 1. Thread-safe IdGenerator across 8 concurrent threads
         try {
@@ -916,7 +918,24 @@ public class SystemTest {
             fail("AutoSaveThread daemon test", e.getMessage());
         }
 
-        // 4. Concurrent bidding + AutoSaveThread stress test (no deadlock / no ConcurrentModificationException)
+        // 4. DatabaseManager graceful offline handling (unreachable test port so live DB is untouched)
+        try {
+            DatabaseManager db = new DatabaseManager(
+                    "jdbc:mysql://localhost:3399/apmc_mandi?connectTimeout=500", "root", "");
+            String status = db.testConnection();
+            assertTrue("DatabaseManager.testConnection() returns non-empty status",
+                    status != null && !status.isBlank());
+            try {
+                db.syncToDatabase(new DataStore(testDataDir));
+                fail("DatabaseManager throws SQLException when unreachable", "No exception thrown");
+            } catch (SQLException expected) {
+                pass("DatabaseManager throws clean SQLException when unreachable");
+            }
+        } catch (Exception e) {
+            fail("DatabaseManager offline test", e.getMessage());
+        }
+
+        // 5. Concurrent bidding + AutoSaveThread stress test (no deadlock / no ConcurrentModificationException)
         String stressDir = testDataDir + "/stress_test";
         try {
             DataStore stressStore = new DataStore(stressDir);

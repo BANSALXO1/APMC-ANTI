@@ -4,16 +4,19 @@ import exceptions.*;
 import models.*;
 import services.*;
 import storage.DataStore;
+import storage.DatabaseManager;
 import utils.AutoSaveThread;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 /**
  * APMC Mandi Crop Auction & Farmer Trading Management System
- * Phase 1 - Console UI Controller
+ * Phase 1 + MySQL JDBC Sync - Console UI Controller
  *
  * This is a thin controller: all business logic lives in the service layer.
  * Safe scanner parsing ensures the application never crashes on invalid input.
@@ -22,6 +25,8 @@ public class Main {
     private static final int EOF_CHOICE = Integer.MIN_VALUE;
 
     private static DataStore dataStore;
+    private static DatabaseManager databaseManager;
+    private static boolean jdbcAutoSync = true;
     private static AutoSaveThread autoSaveThread;
     private static FarmerService farmerService;
     private static MerchantService merchantService;
@@ -34,9 +39,11 @@ public class Main {
         String dataDir = "data";
         if (args.length > 0 && args[0].startsWith("--data-dir=")) {
             dataDir = args[0].substring("--data-dir=".length());
+            jdbcAutoSync = false;
         }
 
         dataStore = new DataStore(dataDir);
+        databaseManager = new DatabaseManager();
         farmerService = new FarmerService(dataStore);
         merchantService = new MerchantService(dataStore);
         cropLotService = new CropLotService(dataStore);
@@ -45,6 +52,16 @@ public class Main {
 
         // Load persisted data on startup
         dataStore.loadAll();
+
+        // If MySQL is connected on default data dir, sync initial data if DB is empty
+        if (jdbcAutoSync && databaseManager.isConnected()) {
+            try {
+                Map<String, Integer> counts = databaseManager.getTableCounts();
+                if (counts.getOrDefault("farmers", 0) == 0 && !dataStore.getAllFarmers().isEmpty()) {
+                    databaseManager.syncToDatabase(dataStore);
+                }
+            } catch (SQLException ignored) {}
+        }
 
         // Start background auto-save daemon thread (every 15 seconds)
         autoSaveThread = new AutoSaveThread(dataStore, 15_000);
@@ -63,13 +80,14 @@ public class Main {
                 case 4 -> auctionMenu();
                 case 5 -> viewAuctionResults();
                 case 6 -> viewMandiSummary();
-                case 7, EOF_CHOICE -> {
+                case 7 -> databaseMenu();
+                case 8, EOF_CHOICE -> {
                     autoSaveThread.stopGracefully();
-                    dataStore.saveAll();
+                    persistAll();
                     System.out.println("\n  Data saved successfully. Goodbye!");
                     running = false;
                 }
-                default -> System.out.println("  [!] Invalid choice. Please enter 1-7.");
+                default -> System.out.println("  [!] Invalid choice. Please enter 1-8.");
             }
         }
         scanner.close();
@@ -82,10 +100,14 @@ public class Main {
     private static void printBanner() {
         System.out.println();
         System.out.println("+==============================================================+");
-        System.out.println("|      APMC MANDI - Crop Auction & Trading System (v1.0)       |");
+        System.out.println("|      APMC MANDI - Crop Auction & Trading System (v1.1)       |");
         System.out.println("|      Agricultural Produce Market Committee                   |");
         System.out.println("+==============================================================+");
-        System.out.println("  Auto-Save Daemon: " + (autoSaveThread.isRunning() ? "ACTIVE (15s)" : "INACTIVE"));
+        String jdbcStatus = databaseManager.isConnected()
+                ? "CONNECTED (apmc_mandi)"
+                : (databaseManager.isDriverAvailable() ? "OFFLINE (File Fallback)" : "No Driver (File Mode)");
+        System.out.println("  Auto-Save Daemon: " + (autoSaveThread.isRunning() ? "ACTIVE (15s)" : "INACTIVE")
+                + " | JDBC: " + jdbcStatus);
     }
 
     private static void printMainMenu() {
@@ -96,7 +118,8 @@ public class Main {
         System.out.println("|  4. Auction Management                    |");
         System.out.println("|  5. View Auction Results                  |");
         System.out.println("|  6. View Mandi Summary                    |");
-        System.out.println("|  7. Save & Exit                           |");
+        System.out.println("|  7. Database (JDBC) Sync & Status         |");
+        System.out.println("|  8. Save & Exit                           |");
         System.out.println("+-------------------------------------------+");
     }
 
@@ -134,7 +157,7 @@ public class Main {
         try {
             Farmer farmer = farmerService.registerFarmer(name, phone, village);
             System.out.println("  [OK] Farmer registered: " + farmer.getSummary());
-            dataStore.saveAll();
+            persistAll();
         } catch (ValidationException e) {
             System.out.println("  [ERROR] " + e.getMessage());
         }
@@ -176,7 +199,7 @@ public class Main {
         try {
             Farmer updated = farmerService.updateFarmer(id.trim(), name, phone, village);
             System.out.println("  [OK] Updated: " + updated.getSummary());
-            dataStore.saveAll();
+            persistAll();
         } catch (EntityNotFoundException | ValidationException e) {
             System.out.println("  [ERROR] " + e.getMessage());
         }
@@ -216,7 +239,7 @@ public class Main {
         try {
             Merchant merchant = merchantService.registerMerchant(name, phone, business);
             System.out.println("  [OK] Merchant registered: " + merchant.getSummary());
-            dataStore.saveAll();
+            persistAll();
         } catch (ValidationException e) {
             System.out.println("  [ERROR] " + e.getMessage());
         }
@@ -258,7 +281,7 @@ public class Main {
         try {
             Merchant updated = merchantService.updateMerchant(id.trim(), name, phone, business);
             System.out.println("  [OK] Updated: " + updated.getSummary());
-            dataStore.saveAll();
+            persistAll();
         } catch (EntityNotFoundException | ValidationException e) {
             System.out.println("  [ERROR] " + e.getMessage());
         }
@@ -301,7 +324,7 @@ public class Main {
             double qty = Double.parseDouble(qtyStr.trim());
             CropLot lot = cropLotService.registerCropLot(farmerId.trim(), cropName, qty, grade, minBid);
             System.out.println("  [OK] Crop lot registered: " + lot);
-            dataStore.saveAll();
+            persistAll();
         } catch (NumberFormatException e) {
             System.out.println("  [ERROR] Quantity must be a valid number.");
         } catch (EntityNotFoundException | ValidationException e) {
@@ -425,7 +448,7 @@ public class Main {
         try {
             Auction auction = auctionService.createAuction(lotId.trim());
             System.out.println("  [OK] Auction created: " + auction);
-            dataStore.saveAll();
+            persistAll();
         } catch (EntityNotFoundException | InvalidAuctionStateException e) {
             System.out.println("  [ERROR] " + e.getMessage());
         }
@@ -436,7 +459,7 @@ public class Main {
         try {
             Auction auction = auctionService.startAuction(auctionId.trim());
             System.out.println("  [OK] Auction started: " + auction);
-            dataStore.saveAll();
+            persistAll();
         } catch (EntityNotFoundException | InvalidAuctionStateException e) {
             System.out.println("  [ERROR] " + e.getMessage());
         }
@@ -451,7 +474,7 @@ public class Main {
             BigDecimal amount = new BigDecimal(amountStr.trim()).setScale(2, RoundingMode.HALF_UP);
             Bid bid = auctionService.placeBid(auctionId.trim(), merchantId.trim(), amount);
             System.out.println("  [OK] Bid placed: " + bid);
-            dataStore.saveAll();
+            persistAll();
         } catch (NumberFormatException e) {
             System.out.println("  [ERROR] Bid amount must be a valid number.");
         } catch (EntityNotFoundException | InvalidAuctionStateException | InvalidBidException e) {
@@ -501,7 +524,7 @@ public class Main {
                 System.out.println("  |  RESULT: No bids received - Lot marked UNSOLD");
             }
             System.out.println("  +==================================================+");
-            dataStore.saveAll();
+            persistAll();
         } catch (EntityNotFoundException | InvalidAuctionStateException e) {
             System.out.println("  [ERROR] " + e.getMessage());
         }
@@ -615,6 +638,73 @@ public class Main {
         System.out.println("  |  Total Traded Value: INR " + totalValue.toPlainString());
         System.out.println("  |  Auto-Save Daemon Saves: " + autoSaveThread.getSaveCount());
         System.out.println("  +======================================================+");
+    }
+
+    // ======================================================================
+    // 7. DATABASE (JDBC) SYNC & STATUS
+    // ======================================================================
+
+    private static void databaseMenu() {
+        boolean back = false;
+        while (!back) {
+            System.out.println("\n+---------- DATABASE (JDBC) SYNC ----------+");
+            System.out.println("|  1. Check MySQL JDBC Connection Status   |");
+            System.out.println("|  2. Sync In-Memory Data to MySQL         |");
+            System.out.println("|  3. Load Data from MySQL                 |");
+            System.out.println("|  4. View MySQL Table Row Counts          |");
+            System.out.println("|  5. Back to Main Menu                    |");
+            System.out.println("+------------------------------------------+");
+            int choice = readInt("Enter your choice: ");
+            switch (choice) {
+                case 1 -> {
+                    System.out.println("  URL:  " + databaseManager.getUrl());
+                    System.out.println("  User: " + databaseManager.getUser());
+                    System.out.println("  " + databaseManager.testConnection());
+                }
+                case 2 -> {
+                    try {
+                        System.out.println("  [OK] " + databaseManager.syncToDatabase(dataStore));
+                    } catch (SQLException e) {
+                        System.out.println("  [JDBC OFFLINE] " + e.getMessage());
+                    }
+                }
+                case 3 -> {
+                    try {
+                        System.out.println("  [OK] " + databaseManager.loadFromDatabase(dataStore));
+                        dataStore.saveAll();
+                    } catch (SQLException e) {
+                        System.out.println("  [JDBC OFFLINE] " + e.getMessage());
+                    }
+                }
+                case 4 -> {
+                    try {
+                        Map<String, Integer> counts = databaseManager.getTableCounts();
+                        System.out.println("  MySQL Table Row Counts:");
+                        for (Map.Entry<String, Integer> entry : counts.entrySet()) {
+                            System.out.printf("    %-12s : %d%n", entry.getKey(), entry.getValue());
+                        }
+                    } catch (SQLException e) {
+                        System.out.println("  [JDBC OFFLINE] " + e.getMessage());
+                    }
+                }
+                case 5, EOF_CHOICE -> back = true;
+                default -> System.out.println("  [!] Invalid choice. Please enter 1-5.");
+            }
+        }
+    }
+
+    /**
+     * Persists data to flat files and automatically syncs to MySQL when connected.
+     */
+    private static void persistAll() {
+        dataStore.saveAll();
+        if (jdbcAutoSync && databaseManager.isDriverAvailable()) {
+            try {
+                databaseManager.syncToDatabase(dataStore);
+            } catch (SQLException ignored) {
+                // Offline fallback: file persistence already succeeded
+            }
+        }
     }
 
     // ======================================================================
