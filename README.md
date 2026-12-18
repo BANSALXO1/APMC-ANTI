@@ -74,9 +74,7 @@ APMC-ANTI/
 │   └── schema.sql                 # MySQL DDL schema for JDBC sync
 ├── tests/
 │   └── SystemTest.java            # 109 automated tests, zero dependencies
-├── data/                      # Pipe-delimited UTF-8 persistence files
-├── docs/                      # Project documentation
-└── out/                       # Compiled .class files (git-ignored)
+└── out/                           # Compiled .class files (git-ignored)
 ```
 
 ## Key Design Decisions
@@ -95,37 +93,31 @@ APMC-ANTI/
 ## Sample CLI Walkthrough
 
 ```
-╔══════════════════════════════════════════════════════════════╗
-║      APMC MANDI - Crop Auction & Trading System (v1.0)      ║
-║      Agricultural Produce Market Committee                   ║
-╚══════════════════════════════════════════════════════════════╝
++==============================================================+
+|      APMC MANDI - Crop Auction & Trading System (v1.1)       |
+|      Agricultural Produce Market Committee                   |
++==============================================================+
 
-┌──────────────── MAIN MENU ────────────────┐
-│  1. Farmer Management                     │
-│  2. Merchant Management                   │
-│  3. Crop Lot Management                   │
-│  4. Auction Management                    │
-│  5. View Auction Results                  │
-│  6. View Mandi Summary                    │
-│  7. Save & Exit                           │
-└───────────────────────────────────────────┘
++---------------- MAIN MENU ----------------+
+|  1. Farmer Management                     |
+|  2. Merchant Management                   |
+|  3. Crop Lot Management                   |
+|  4. Auction Management                    |
+|  5. View Auction Results                  |
+|  6. View Mandi Summary                    |
+|  7. Database (JDBC) Sync & Status         |
+|  8. Save & Exit                           |
++-------------------------------------------+
 ```
 
 ## Modules
 1. **Farmer Management** — Register (F101+), view, search, update, duplicate phone prevention
 2. **Merchant Management** — Register (M101+), view, search, update, duplicate phone prevention
 3. **Crop Lot Management** — Register lots (LOT1001+) linked to farmers, quality grades A/B/C
-4. **Auction & Bidding** — Create/start/bid/close auctions with full bid validation
+4. **Auction & Bidding** — Create/start/bid/close auctions with full bid validation + concurrent bidding simulator
 5. **Auction Results** — Detailed results with bid history
 6. **Mandi Summary** — Entity counts, status breakdowns, total traded value
-
-## Documentation
-- [Project Scope](docs/PROJECT_SCOPE.md)
-- [Class Diagram](docs/CLASS_DIAGRAM.md)
-- [Flow Diagram](docs/FLOW_DIAGRAM.md)
-- [Java Concepts](docs/JAVA_CONCEPTS.md)
-- [Test Cases](docs/TEST_CASES.md)
-- [Progress Log](docs/PROGRESS.md)
+7. **Database (JDBC) Sync** — Live MySQL `apmc_mandi` sync, load, and table row counts
 
 ## License
 Academic project — Chitkara University, 25CSE0202 Programming in Java

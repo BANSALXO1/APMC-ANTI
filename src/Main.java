@@ -50,21 +50,19 @@ public class Main {
         auctionService = new AuctionService(dataStore);
         scanner = new Scanner(System.in);
 
-        // Load persisted data on startup
-        dataStore.loadAll();
-
-        // If MySQL is connected on default data dir, sync initial data if DB is empty
+        // Load persisted data on startup (MySQL primary when connected, file fallback otherwise)
         if (jdbcAutoSync && databaseManager.isConnected()) {
             try {
-                Map<String, Integer> counts = databaseManager.getTableCounts();
-                if (counts.getOrDefault("farmers", 0) == 0 && !dataStore.getAllFarmers().isEmpty()) {
-                    databaseManager.syncToDatabase(dataStore);
-                }
-            } catch (SQLException ignored) {}
+                databaseManager.loadFromDatabase(dataStore);
+            } catch (SQLException e) {
+                dataStore.loadAll();
+            }
+        } else {
+            dataStore.loadAll();
         }
 
         // Start background auto-save daemon thread (every 15 seconds)
-        autoSaveThread = new AutoSaveThread(dataStore, 15_000);
+        autoSaveThread = new AutoSaveThread(dataStore, 15_000, jdbcAutoSync ? databaseManager : null);
         autoSaveThread.start();
 
         printBanner();
@@ -671,7 +669,6 @@ public class Main {
                 case 3 -> {
                     try {
                         System.out.println("  [OK] " + databaseManager.loadFromDatabase(dataStore));
-                        dataStore.saveAll();
                     } catch (SQLException e) {
                         System.out.println("  [JDBC OFFLINE] " + e.getMessage());
                     }
@@ -694,17 +691,19 @@ public class Main {
     }
 
     /**
-     * Persists data to flat files and automatically syncs to MySQL when connected.
+     * Persists data directly to MySQL when connected; falls back to flat files when offline.
      */
     private static void persistAll() {
-        dataStore.saveAll();
-        if (jdbcAutoSync && databaseManager.isDriverAvailable()) {
+        if (jdbcAutoSync && databaseManager.isConnected()) {
             try {
                 databaseManager.syncToDatabase(dataStore);
+                dataStore.clearDirty();
+                return;
             } catch (SQLException ignored) {
-                // Offline fallback: file persistence already succeeded
+                // Offline fallback: write flat files
             }
         }
+        dataStore.saveAll();
     }
 
     // ======================================================================

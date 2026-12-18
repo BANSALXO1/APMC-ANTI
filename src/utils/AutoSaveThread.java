@@ -1,10 +1,15 @@
 package utils;
 
 import storage.DataStore;
+import storage.DatabaseManager;
+
+import java.sql.SQLException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Background daemon thread that periodically persists dirty DataStore changes to disk.
+ * Background daemon thread that periodically persists dirty DataStore changes.
+ * Syncs to MySQL via DatabaseManager when connected, or falls back to DataStore file saves.
+ *
  * Demonstrates Java Multithreading:
  *   - Implements Runnable and runs as a daemon Thread
  *   - Uses volatile lifecycle flag and AtomicInteger for cross-thread visibility
@@ -12,14 +17,20 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class AutoSaveThread implements Runnable {
     private final DataStore dataStore;
+    private final DatabaseManager databaseManager;
     private final long intervalMillis;
     private volatile boolean running;
     private Thread workerThread;
     private final AtomicInteger saveCount = new AtomicInteger(0);
 
     public AutoSaveThread(DataStore dataStore, long intervalMillis) {
+        this(dataStore, intervalMillis, null);
+    }
+
+    public AutoSaveThread(DataStore dataStore, long intervalMillis, DatabaseManager databaseManager) {
         this.dataStore = dataStore;
         this.intervalMillis = intervalMillis;
+        this.databaseManager = databaseManager;
     }
 
     /**
@@ -70,6 +81,16 @@ public class AutoSaveThread implements Runnable {
                 }
             }
             if (running && dataStore.isDirty()) {
+                if (databaseManager != null && databaseManager.isConnected()) {
+                    try {
+                        databaseManager.syncToDatabase(dataStore);
+                        dataStore.clearDirty();
+                        saveCount.incrementAndGet();
+                        continue;
+                    } catch (SQLException ignored) {
+                        // Fall back to file persistence if DB temporarily fails
+                    }
+                }
                 dataStore.saveAll();
                 saveCount.incrementAndGet();
             }
