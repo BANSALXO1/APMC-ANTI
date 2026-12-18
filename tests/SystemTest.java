@@ -4,7 +4,6 @@ import exceptions.*;
 import models.*;
 import services.*;
 import storage.DataStore;
-import storage.DatabaseManager;
 import utils.AutoSaveThread;
 import utils.IdGenerator;
 import utils.InputValidator;
@@ -14,7 +13,6 @@ import java.io.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.*;
-import java.sql.SQLException;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -57,7 +55,7 @@ public class SystemTest {
             testBigDecimalPrecision();
             testPriorityQueueTieBreaker();
             testAuditRegressions();
-            testMultithreadingAndJdbc();
+            testMultithreading();
 
             // Print summary
             System.out.println();
@@ -80,8 +78,14 @@ public class SystemTest {
             if (testDataDir != null) {
                 try (java.util.stream.Stream<Path> walk = Files.walk(Paths.get(testDataDir))) {
                     walk.sorted(java.util.Comparator.reverseOrder())
-                        .forEach(p -> { try { Files.deleteIfExists(p); } catch (IOException ignored) {} });
-                } catch (IOException ignored) {}
+                            .forEach(p -> {
+                                try {
+                                    Files.deleteIfExists(p);
+                                } catch (IOException ignored) {
+                                }
+                            });
+                } catch (IOException ignored) {
+                }
             }
         }
     }
@@ -111,11 +115,17 @@ public class SystemTest {
     }
 
     private static void assertTrue(String testName, boolean condition) {
-        if (condition) pass(testName); else fail(testName, "Condition was false");
+        if (condition)
+            pass(testName);
+        else
+            fail(testName, "Condition was false");
     }
 
     private static void assertFalse(String testName, boolean condition) {
-        if (!condition) pass(testName); else fail(testName, "Condition was true");
+        if (!condition)
+            pass(testName);
+        else
+            fail(testName, "Condition was true");
     }
 
     private static DataStore freshStore() {
@@ -123,7 +133,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  POLYMORPHISM TESTS
+    // POLYMORPHISM TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testPolymorphism() {
@@ -147,7 +157,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  ID GENERATOR TESTS
+    // ID GENERATOR TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testIdGenerator() {
@@ -170,7 +180,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  INPUT VALIDATOR TESTS
+    // INPUT VALIDATOR TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testInputValidator() {
@@ -255,7 +265,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  FARMER SERVICE TESTS
+    // FARMER SERVICE TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testFarmerService() {
@@ -309,7 +319,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  MERCHANT SERVICE TESTS
+    // MERCHANT SERVICE TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testMerchantService() {
@@ -336,7 +346,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  CROP LOT SERVICE TESTS
+    // CROP LOT SERVICE TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testCropLotService() {
@@ -375,7 +385,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  AUCTION SERVICE TESTS
+    // AUCTION SERVICE TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testAuctionService() {
@@ -419,7 +429,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  BID GUARD TESTS
+    // BID GUARD TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testBidGuards() {
@@ -479,7 +489,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  AUCTION CLOSE TESTS
+    // AUCTION CLOSE TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testAuctionClose() {
@@ -527,7 +537,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  UNSOLD AUCTION TEST
+    // UNSOLD AUCTION TEST
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testUnsoldAuction() {
@@ -557,7 +567,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  PERSISTENCE & RELOAD TESTS
+    // PERSISTENCE & RELOAD TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testPersistenceAndReload() {
@@ -611,7 +621,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  ID RESYNC AFTER RELOAD
+    // ID RESYNC AFTER RELOAD
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testIdResyncAfterReload() {
@@ -648,7 +658,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  MALFORMED FILE RESILIENCE
+    // MALFORMED FILE RESILIENCE
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testMalformedFileResilience() {
@@ -664,8 +674,7 @@ public class SystemTest {
                     "MALFORMED_LINE_NO_PIPES",
                     "",
                     "F202|Another|INVALID_PHONE|",
-                    "F203|Good Farmer|9876500801|GoodVillage"
-            );
+                    "F203|Good Farmer|9876500801|GoodVillage");
             FileHandler.writeLines(malformedDir + "/farmers.txt", malformedLines);
 
             // Write empty merchants file
@@ -686,7 +695,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  BIGDECIMAL PRECISION TESTS
+    // BIGDECIMAL PRECISION TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testBigDecimalPrecision() {
@@ -721,7 +730,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  PRIORITY QUEUE TIE-BREAKER TESTS
+    // PRIORITY QUEUE TIE-BREAKER TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testPriorityQueueTieBreaker() {
@@ -749,7 +758,7 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  AUDIT REGRESSION TESTS
+    // AUDIT REGRESSION TESTS
     // ══════════════════════════════════════════════════════════════════════
 
     private static void testAuditRegressions() {
@@ -845,11 +854,11 @@ public class SystemTest {
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    //  MULTITHREADING & JDBC BRIDGE TESTS
+    // MULTITHREADING TESTS
     // ══════════════════════════════════════════════════════════════════════
 
-    private static void testMultithreadingAndJdbc() {
-        System.out.println("--- Multithreading & JDBC Bridge Tests ---");
+    private static void testMultithreading() {
+        System.out.println("--- Multithreading Tests ---");
 
         // 1. Thread-safe IdGenerator across 8 concurrent threads
         try {
@@ -907,27 +916,7 @@ public class SystemTest {
             fail("AutoSaveThread daemon test", e.getMessage());
         }
 
-        // 4. DatabaseManager graceful offline handling when no driver / DB configured
-        try {
-            DatabaseManager db = new DatabaseManager("jdbc:mysql://localhost:3306/apmc_mandi", "root", "");
-            String status = db.testConnection();
-            assertTrue("DatabaseManager.testConnection() returns non-empty status",
-                    status != null && !status.isBlank());
-            if (!db.isDriverAvailable()) {
-                try {
-                    db.syncToDatabase(new DataStore(testDataDir));
-                    fail("DatabaseManager throws SQLException when driver absent", "No exception thrown");
-                } catch (SQLException expected) {
-                    pass("DatabaseManager throws clean SQLException when driver absent");
-                }
-            } else {
-                pass("DatabaseManager driver detection verified");
-            }
-        } catch (Exception e) {
-            fail("DatabaseManager offline test", e.getMessage());
-        }
-
-        // 5. Concurrent bidding + AutoSaveThread stress test (no deadlock / no ConcurrentModificationException)
+        // 4. Concurrent bidding + AutoSaveThread stress test (no deadlock / no ConcurrentModificationException)
         String stressDir = testDataDir + "/stress_test";
         try {
             DataStore stressStore = new DataStore(stressDir);

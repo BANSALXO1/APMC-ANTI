@@ -21,14 +21,6 @@ javac -d out src/enums/*.java src/exceptions/*.java src/models/*.java src/utils/
 java -cp out Main
 ```
 
-### Run With Live MySQL JDBC (Optional)
-1. Run [sql/schema.sql](sql/schema.sql) in MySQL (or let `DatabaseManager` auto-create tables).
-2. Copy `db.properties.example` to `db.properties` and set your MySQL username/password (or set `APMC_DB_URL`, `APMC_DB_USER`, `APMC_DB_PASS`).
-3. Run with the MySQL Connector/J JAR on the classpath:
-```bash
-java -cp "out;lib/*" Main
-```
-
 ### Run Tests
 ```bash
 javac -d out src/enums/*.java src/exceptions/*.java src/models/*.java src/utils/*.java src/storage/*.java src/services/*.java tests/SystemTest.java
@@ -63,17 +55,14 @@ APMC-ANTI/
 │   │   ├── AuctionService.java
 │   │   └── ConcurrentBidSimulator.java # ExecutorService + CountDownLatch demo
 │   ├── storage/
-│   │   ├── DataStore.java         # Synchronized LinkedHashMap storage
-│   │   └── DatabaseManager.java   # MySQL JDBC bridge (PreparedStatement + tx)
+│   │   └── DataStore.java         # Synchronized LinkedHashMap storage
 │   └── utils/
 │       ├── AutoSaveThread.java    # Background daemon auto-save thread
 │       ├── IdGenerator.java       # AtomicInteger ID generation with resync
 │       ├── InputValidator.java    # Input validation & pipe injection guard
 │       └── FileHandler.java       # Atomic file I/O with Windows fallback
-├── sql/
-│   └── schema.sql                 # MySQL DDL schema for JDBC sync
 ├── tests/
-│   └── SystemTest.java            # 109 automated tests, zero dependencies
+│   └── SystemTest.java            # 107 automated tests, zero dependencies
 ├── data/                      # Pipe-delimited UTF-8 persistence files
 ├── docs/                      # Project documentation
 └── out/                       # Compiled .class files (git-ignored)
@@ -87,7 +76,7 @@ APMC-ANTI/
 | **Collections** | `LinkedHashMap<String, T>` | Insertion order + O(1) lookup, single source of truth |
 | **Currency** | `BigDecimal` (scale 2, HALF_UP) | Exact decimal arithmetic, no floating-point errors |
 | **Auction Engine** | `PriorityQueue<Bid>` with custom `Comparator` | Highest bid DESC, earliest sequence ASC (tie-breaker) |
-| **Persistence** | Pipe-delimited UTF-8 files + optional MySQL JDBC | Atomic `.tmp` writes; `DatabaseManager` uses `PreparedStatement` + transactions |
+| **Persistence** | Pipe-delimited UTF-8 files | Atomic `.tmp` write -> move, Windows/OneDrive safe |
 | **Multithreading** | `AutoSaveThread` + `ConcurrentBidSimulator` | Daemon auto-save, `AtomicInteger` IDs, `synchronized` auction guards, `ExecutorService` |
 | **ID Management** | `IdGenerator` with resync on startup | Prevents duplicate IDs after application restart |
 | **Validation** | Centralized `InputValidator` | Rejects blanks, pipe injection, invalid phones/grades |

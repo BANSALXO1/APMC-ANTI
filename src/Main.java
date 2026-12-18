@@ -4,19 +4,16 @@ import exceptions.*;
 import models.*;
 import services.*;
 import storage.DataStore;
-import storage.DatabaseManager;
 import utils.AutoSaveThread;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.sql.SQLException;
 import java.util.List;
-import java.util.Map;
 import java.util.Scanner;
 
 /**
  * APMC Mandi Crop Auction & Farmer Trading Management System
- * Phase 1 + Phase 2 Bridge - Console UI Controller
+ * Phase 1 - Console UI Controller
  *
  * This is a thin controller: all business logic lives in the service layer.
  * Safe scanner parsing ensures the application never crashes on invalid input.
@@ -25,7 +22,6 @@ public class Main {
     private static final int EOF_CHOICE = Integer.MIN_VALUE;
 
     private static DataStore dataStore;
-    private static DatabaseManager databaseManager;
     private static AutoSaveThread autoSaveThread;
     private static FarmerService farmerService;
     private static MerchantService merchantService;
@@ -41,7 +37,6 @@ public class Main {
         }
 
         dataStore = new DataStore(dataDir);
-        databaseManager = new DatabaseManager();
         farmerService = new FarmerService(dataStore);
         merchantService = new MerchantService(dataStore);
         cropLotService = new CropLotService(dataStore);
@@ -68,14 +63,13 @@ public class Main {
                 case 4 -> auctionMenu();
                 case 5 -> viewAuctionResults();
                 case 6 -> viewMandiSummary();
-                case 7 -> databaseMenu();
-                case 8, EOF_CHOICE -> {
+                case 7, EOF_CHOICE -> {
                     autoSaveThread.stopGracefully();
                     dataStore.saveAll();
                     System.out.println("\n  Data saved successfully. Goodbye!");
                     running = false;
                 }
-                default -> System.out.println("  [!] Invalid choice. Please enter 1-8.");
+                default -> System.out.println("  [!] Invalid choice. Please enter 1-7.");
             }
         }
         scanner.close();
@@ -88,11 +82,10 @@ public class Main {
     private static void printBanner() {
         System.out.println();
         System.out.println("+==============================================================+");
-        System.out.println("|      APMC MANDI - Crop Auction & Trading System (v1.1)       |");
+        System.out.println("|      APMC MANDI - Crop Auction & Trading System (v1.0)       |");
         System.out.println("|      Agricultural Produce Market Committee                   |");
         System.out.println("+==============================================================+");
-        System.out.println("  Auto-Save Daemon: " + (autoSaveThread.isRunning() ? "ACTIVE (15s)" : "INACTIVE")
-                + " | JDBC: " + (databaseManager.isDriverAvailable() ? "Driver Ready" : "File Mode (No Driver)"));
+        System.out.println("  Auto-Save Daemon: " + (autoSaveThread.isRunning() ? "ACTIVE (15s)" : "INACTIVE"));
     }
 
     private static void printMainMenu() {
@@ -103,8 +96,7 @@ public class Main {
         System.out.println("|  4. Auction Management                    |");
         System.out.println("|  5. View Auction Results                  |");
         System.out.println("|  6. View Mandi Summary                    |");
-        System.out.println("|  7. Database (JDBC) Sync & Status         |");
-        System.out.println("|  8. Save & Exit                           |");
+        System.out.println("|  7. Save & Exit                           |");
         System.out.println("+-------------------------------------------+");
     }
 
@@ -501,7 +493,8 @@ public class Main {
                     System.out.println("  |  Quantity:    " + lot.getQuantity() + " quintals");
                 }
                 String totalStr = (auction.getTotalCropValue() != null)
-                        ? auction.getTotalCropValue().toPlainString() : "0.00";
+                        ? auction.getTotalCropValue().toPlainString()
+                        : "0.00";
                 System.out.println("  |  Total Value: INR " + totalStr);
             } else {
                 System.out.println("  |  ------------------------------------------------");
@@ -622,59 +615,6 @@ public class Main {
         System.out.println("  |  Total Traded Value: INR " + totalValue.toPlainString());
         System.out.println("  |  Auto-Save Daemon Saves: " + autoSaveThread.getSaveCount());
         System.out.println("  +======================================================+");
-    }
-
-    // ======================================================================
-    // 7. DATABASE (JDBC) SYNC & STATUS
-    // ======================================================================
-
-    private static void databaseMenu() {
-        boolean back = false;
-        while (!back) {
-            System.out.println("\n+---------- DATABASE (JDBC) SYNC ----------+");
-            System.out.println("|  1. Check MySQL JDBC Connection Status   |");
-            System.out.println("|  2. Sync In-Memory Data to MySQL         |");
-            System.out.println("|  3. Load Data from MySQL                 |");
-            System.out.println("|  4. View MySQL Table Row Counts          |");
-            System.out.println("|  5. Back to Main Menu                    |");
-            System.out.println("+------------------------------------------+");
-            int choice = readInt("Enter your choice: ");
-            switch (choice) {
-                case 1 -> {
-                    System.out.println("  URL:  " + databaseManager.getUrl());
-                    System.out.println("  User: " + databaseManager.getUser());
-                    System.out.println("  " + databaseManager.testConnection());
-                }
-                case 2 -> {
-                    try {
-                        System.out.println("  [OK] " + databaseManager.syncToDatabase(dataStore));
-                    } catch (SQLException e) {
-                        System.out.println("  [JDBC OFFLINE] " + e.getMessage());
-                    }
-                }
-                case 3 -> {
-                    try {
-                        System.out.println("  [OK] " + databaseManager.loadFromDatabase(dataStore));
-                        dataStore.saveAll();
-                    } catch (SQLException e) {
-                        System.out.println("  [JDBC OFFLINE] " + e.getMessage());
-                    }
-                }
-                case 4 -> {
-                    try {
-                        Map<String, Integer> counts = databaseManager.getTableCounts();
-                        System.out.println("  MySQL Table Row Counts:");
-                        for (Map.Entry<String, Integer> entry : counts.entrySet()) {
-                            System.out.printf("    %-12s : %d%n", entry.getKey(), entry.getValue());
-                        }
-                    } catch (SQLException e) {
-                        System.out.println("  [JDBC OFFLINE] " + e.getMessage());
-                    }
-                }
-                case 5, EOF_CHOICE -> back = true;
-                default -> System.out.println("  [!] Invalid choice. Please enter 1-5.");
-            }
-        }
     }
 
     // ======================================================================
